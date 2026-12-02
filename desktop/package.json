@@ -35,6 +35,7 @@
       "bounded-json.mjs",
       "aml-scanners.mjs",
       "aml-scanner-types.mjs",
+      "address-normalize.mjs",
       "archive-history.mjs",
       "solana-throttle.mjs",
       "remote-explorer.mjs",
