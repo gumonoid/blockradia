@@ -1,3 +1,13 @@
+FROM node:22-alpine AS ui
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY app/ app/
+COPY components/ components/
+COPY lib/ lib/
+COPY desktop/ desktop/
+RUN npm run build
+
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -13,7 +23,8 @@ COPY lib/market-data.ts lib/market-data.ts
 COPY lib/exchange-candles.ts lib/exchange-candles.ts
 COPY lib/ lib/
 COPY server/ server/
+COPY --from=ui /app/desktop/ui-dist/ telegram-ui/
 USER node
-ENV NODE_ENV=production PORT=8080
+ENV NODE_ENV=production PORT=8080 BLOCKRADIA_WEB_DIR=/app/telegram-ui
 EXPOSE 8080
 CMD ["node", "--experimental-strip-types", "server/start.mjs"]

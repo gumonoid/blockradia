@@ -1,6 +1,7 @@
 import {localExplorer} from '../app/api/explorer/route.ts';
 import {createGateway} from './http.mjs';
 import {updateAML,amlFeed,portfolio} from './research.mjs';
+import {createWebApp} from './web-app.mjs';
 const port=Number(process.env.PORT||8080);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid PORT');
 const globalLimit=Number(process.env.API_REQUESTS_PER_MINUTE||600);
@@ -24,7 +25,8 @@ const handler=async request=>{
  }
  return localExplorer(request);
 };
-const server=createGateway(handler,{globalLimit,trustProxy:process.env.TRUST_PROXY==='true'});
+const webApp=process.env.BLOCKRADIA_WEB_DIR?await createWebApp(process.env.BLOCKRADIA_WEB_DIR):undefined;
+const server=createGateway(handler,{globalLimit,trustProxy:process.env.TRUST_PROXY==='true',webApp});
 void updateAML();
 setInterval(()=>void updateAML(),3600000).unref();
 server.listen(port,'0.0.0.0',()=>console.log('BlockRadia API listening on port '+port));

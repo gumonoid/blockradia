@@ -269,3 +269,14 @@
   .notification-popover { position: fixed; left: 12px; right: 12px; top: 70px; width: auto; }
   .table-toolbox { padding: 12px; }
 }
+
+/* ---------- Telegram Mini App safe areas ---------- */
+:root[data-telegram] .rail { left: var(--telegram-inset-left, 0px); padding-top: calc(14px + var(--telegram-inset-top, 0px)); padding-bottom: calc(16px + var(--telegram-inset-bottom, 0px)); }
+:root[data-telegram] .main-shell { margin-left: calc(var(--rail) + var(--telegram-inset-left, 0px)); padding-right: var(--telegram-inset-right, 0px); }
+:root[data-telegram] .topbar { height: calc(var(--topbar) + var(--telegram-inset-top, 0px)); padding-top: var(--telegram-inset-top, 0px); }
+@media (max-width: 760px) {
+  :root[data-telegram] .rail { left: 0; padding-top: 6px; height: calc(64px + var(--telegram-inset-bottom, 0px)); padding-bottom: calc(6px + var(--telegram-inset-bottom, 0px)); }
+  :root[data-telegram] .main-shell { margin-left: var(--telegram-inset-left, 0px); }
+  :root[data-telegram] .topbar { height: auto; padding-top: calc(10px + var(--telegram-inset-top, 0px)); }
+  :root[data-telegram] main { padding-bottom: calc(90px + var(--telegram-inset-bottom, 0px)); }
+}
