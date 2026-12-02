@@ -43,6 +43,7 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  await page.goto(origin);
  const openWallet=async()=>{
+  await page.locator('.network-trigger').click();
   await page.locator('.side-chain').filter({hasText:'Ethereum'}).click();
   await page.locator('.search-box input').fill(address);
   await page.locator('.search-submit').click();
