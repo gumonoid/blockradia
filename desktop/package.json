@@ -1,6 +1,6 @@
 {
   "name": "blockradia-desktop",
-  "version": "1.1.4",
+  "version": "1.1.6",
   "description": "BlockRadia multichain desktop explorer",
   "author": "BlockRadia",
   "private": true,
@@ -16,7 +16,7 @@
     "package:linux": "electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "42.11.18",
+    "electron": "45.2.3",
     "electron-builder": "26.18.0"
   },
   "build": {
@@ -32,6 +32,9 @@
       "service.json",
       "ui-dist/**/*",
       "api.mjs",
+      "bounded-json.mjs",
+      "aml-scanners.mjs",
+      "aml-scanner-types.mjs",
       "archive-history.mjs",
       "solana-throttle.mjs",
       "remote-explorer.mjs",
@@ -62,23 +65,17 @@
     "mac": {
       "category": "public.app-category.finance",
       "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        }
+        "dmg",
+        "zip"
       ],
       "artifactName": "BlockRadia-macOS-${arch}.${ext}",
       "identity": "-"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "appImage": {
+      "executableArgs": []
     },
     "linux": {
       "category": "Finance",

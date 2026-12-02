@@ -14,7 +14,7 @@ Explore nine networks, trace transfers in an interactive graph, and save your re
 
 ## Download
 
-The **latest release** is available for Windows, macOS, and Linux. Sign in to GitHub with access to this private repository, then choose your platform.
+The **latest release** is available for Windows, macOS, and Linux. Choose the package for your operating system and processor. If GitHub asks you to sign in, use an account with access to the repository.
 
 | Platform | Architecture | Download |
 | :--- | :--- | :--- |
@@ -31,7 +31,7 @@ The **latest release** is available for Windows, macOS, and Linux. Sign in to Gi
 2. **macOS** — open the DMG and drag BlockRadia into Applications, or extract the ZIP. Choose Apple Silicon or Intel to match your Mac.
 3. **Linux** — mark the AppImage executable and run it, or extract the tar.gz package.
 
-Packaged downloads include the desktop runtime. An internet connection supplies blockchain and market data. The interface defaults to English and also supports Russian and Simplified Chinese. For releases after v1.1.4, verify the publisher signature or the signed checksum manifest before running a package. The v1.1.4 Windows EXE is unsigned and its macOS builds use ad-hoc signing. [Download verification](docs/RELEASE_SIGNING.md)
+Packaged downloads include the desktop runtime. An internet connection supplies blockchain and market data. The interface defaults to English and also supports Russian and Simplified Chinese. The Windows package requires Windows 10 or later. Linux requires Chromium sandbox support, including unprivileged user namespaces for the AppImage launcher. Windows and macOS may show warnings on first launch. See the release notes for the signature status and use SHA256SUMS.txt to check download integrity.
 
 ## Features
 
@@ -43,6 +43,10 @@ Packaged downloads include the desktop runtime. An internet connection supplies 
 | Customize columns and use your local time zone | Switch between price lines and Kraken candles | Export transaction tables as CSV and graphs as JSON |
 
 Exchange labels include their source and coverage notes. [Exchange address registry](docs/EXCHANGE_LABELS.md)
+
+### Explainable AML
+
+The desktop AML panel and Telegram bot combine OFAC and additional public lists with GoPlus security flags, Blockscout public labels/scam flags, and TRONSCAN tags when a server key is configured. Each result explains its color, distinguishes direct findings from counterparty matches, and shows source availability and retrieval times. Missing data is never treated as a clean result. Online scanner coverage varies by network; there is no invented risk percentage. [Sources, coverage and interpretation](docs/AML_SOURCES.md).
 
 ## Supported networks
 
@@ -61,6 +65,8 @@ Base and Polygon wallet history uses Alchemy through the shared server. End user
 | Optimism | ETH | Blockscout or bounded RPC archive | Indexed transfers; restricted ERC-20 log fallback | — | Up to 100 rows per indexed stream |
 
 Date search returns up to 100 rows per selected range. Provider availability and retention can reduce coverage. The transaction table displays up to 100 rows, even when the graph loads additional token or internal transfers.
+
+The pending feed shows unconfirmed Bitcoin transactions from the mempool. For other networks, the pending filter applies only to transactions already loaded.
 
 Kraken supplies USD candles for every price period. DefiLlama provides a line-chart fallback. The app uses the shared API for most requests and public providers directly for TRON and Solana date-range history. Activity charts identify whether they show indexed network statistics, RPC performance intervals, or only the downloaded transaction sample.
 
@@ -101,6 +107,10 @@ Price charts offer line and Japanese candlestick views for 1H, 4H, 24H, 7D, 14D,
 
 ## Build from source
 
+### Telegram chat bot
+
+The feature/telegram-chat-bot branch includes a command-based Telegram bot with wallet detection in group messages, AML reports, transaction filters, charts, exports and private address watches. On Windows, open bot/start-local.cmd for a local launch with hidden token input. See [bot setup and commands](docs/TELEGRAM_BOT.md).
+
 ### Shared server mode
 
 New desktop builds use the shared API at `https://blockradia-api.onrender.com`, so desktop users do not need provider keys. The backend, Docker image, and Render deployment configuration are included. See [deployment and desktop configuration](docs/SHARED_SERVER.md). The free preview server can take about a minute to wake after inactivity. Server hosting does not change provider plan restrictions.
@@ -108,7 +118,7 @@ New desktop builds use the shared API at `https://blockradia-api.onrender.com`, 
 ### Requirements
 
 - Node.js **22.13 or newer** and npm.
-- Git access to this private repository.
+- Git to clone the repository.
 - Windows, macOS, or Linux. Native platform packages are built on their corresponding operating systems.
 
 ```bash
@@ -161,10 +171,10 @@ components/explorer/
   HistoryPanel.tsx             Research history and nickname editor
 lib/explorer-client.ts         Client deadlines and cancellation
 desktop/
-  main.cjs                    Electron window and loopback HTTP service
+  main.cjs                    Electron window and internal request routing
   build.mjs                   UI build and server adapter compilation
   ui/                         React desktop entry point
-scripts/checksums.mjs          Signed SHA-256 release manifest
+scripts/checksums.mjs          SHA-256 release manifest
 tests/                        Adapter and timeout regression tests
 .github/workflows/             Cross-platform build and release pipeline
 ```
@@ -179,9 +189,9 @@ Maintainers can run it from **Actions → Build desktop packages → Run workflo
 
 - **Read-only:** no private keys, wallet signatures, or fund transfers are used.
 - **Local annotations:** history, bookmarks, and nicknames are stored in the application's local profile. Sharing exports is an explicit action.
-- **Internet lookups:** searched public addresses are sent to the corresponding blockchain API providers. Market quotes use Kraken and DefiLlama.
+- **Internet lookups:** the default desktop build sends public addresses and transaction hashes to the shared BlockRadia API and the blockchain providers that handle the lookup. Some requests go directly to a provider. Market quotes use Kraken and DefiLlama.
 - **Isolated desktop window:** Node.js access is disabled in the renderer, with sandbox and context isolation enabled.
-- **Local service:** the embedded API binds only to `127.0.0.1:19237`. It is not a public web service.
+- **Local app origin:** Electron handles `http://127.0.0.1:19237` internally without opening a listening port.
 
 ---
 
