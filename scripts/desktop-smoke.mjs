@@ -100,7 +100,8 @@ try {
   try {
     await page.locator('.search-submit').click();
     await graph.locator('.graph-edge').first().waitFor({state:'attached'});
-    await page.locator('.aml-source-card').getByRole('link',{name:'GoPlus Security'}).waitFor();
+    await page.locator('.aml-coverage').getByText('GoPlus Security',{exact:false}).waitFor();
+    await page.locator('.aml-verdict').waitFor();
     assert.doesNotMatch(await graph.locator('.graph-coverage').innerText(),/\bundefined\b/);
     assert.equal(externalConnections,0);
   } catch (error) {
