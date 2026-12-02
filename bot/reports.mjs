@@ -1,5 +1,5 @@
 import {analyzeAML} from '../lib/aml.ts';
-import {buildAMLReview,amlExplanation,scannerStatus} from '../lib/aml-review.ts';
+import {buildAMLReview,amlExplanation,scannerStatus,levelLabel,confidenceLabel} from '../lib/aml-review.ts';
 import {csvCell} from '../lib/csv.ts';
 import {largeTransfers} from '../lib/large-transfers.ts';
 import {coverage} from '../lib/research.ts';
@@ -7,7 +7,7 @@ import {displayWalletAddress} from '../lib/wallet-address.ts';
 import {networks,units,escapeHTML as esc,short,explorerLink} from './networks.mjs';
 
 export function amlReport(network,address,bundle){
- return buildAMLReview(network,address,bundle,bundle.scannerEvidence);
+ return buildAMLReview(network,address,bundle,bundle.scannerEvidence,bundle.amlDeep);
 }
 
 export function walletText(network,address,bundle,price,label){
@@ -15,7 +15,7 @@ export function walletText(network,address,bundle,price,label){
  const value=Number(balance)*Number(price);
  const usd=balance!=='—'&&price!=null&&Number.isFinite(value)?' ≈ $'+value.toLocaleString('en-US',{maximumFractionDigits:2}):'';
  const aml=amlReport(network,address,bundle),sample=coverage(bundle);
- const status={green:'🟢',yellow:'🟡',red:'🔴'}[aml.rating.color];
+ const status={critical:'⛔',high:'🔴',medium:'🟡',low:'🟢',unknown:'⚪'}[aml.rating.level];
  const warnings=[...(bundle.warnings||[]),...(bundle.history_error?[bundle.history_error]:[])];
  const text=[
   '<b>'+esc(chain.name)+(label?' · '+esc(label):'')+'</b>',
@@ -24,7 +24,7 @@ export function walletText(network,address,bundle,price,label){
   bundle.data?.is_contract===true?'Contract':'Account',
   'Transactions in sample: '+(bundle.transactions?.length||0),
   'Transfers: '+(bundle.transfers?.length||0),
-  status+' AML · '+esc(aml.rating.reason.replaceAll('_',' ')),
+  status+' AML · '+esc(levelLabel(aml.rating.level))+' · '+esc(confidenceLabel(aml.rating.confidence)),
   'Source: '+esc(bundle.source_name||'—'),
   'Loaded dates: '+esc(sample.from||'—')+' - '+esc(sample.to||'—')+' · '+(sample.partial?'PARTIAL':'sample'),
   'Checked: '+new Date().toISOString()+' (UTC)',
@@ -66,28 +66,23 @@ export function historyText(network,rows,page=0,timeZone='UTC'){
 
 export function amlText(network,address,bundle){
  const review=amlReport(network,address,bundle);
- const {report,signals,rating,scanners}=review;
- const findings=[
-  ...report.sanctions.matches.map(m=>'This address · <a href="'+esc(m.source)+'">'+esc(m.entity)+'</a> · '+esc(m.currency)+' · '+esc(m.scope)),
-  ...report.counterparties.filter(p=>p.sanctions.matches.length).slice(0,5).map(p=>'Counterparty <code>'+esc(p.address)+'</code> · '+p.sanctions.matches.map(m=>esc(m.entity)).join(', ')),
-  ...signals.slice(0,5).flatMap(p=>p.items.slice(0,2).map(s=>'<code>'+esc(p.address)+'</code>\n<a href="'+esc(s.source)+'">'+esc(s.name)+'</a> · '+esc(s.date||'undated')+' · '+esc(s.scope))),
- ];
- return ['<b>'+({red:'🔴',yellow:'🟡',green:'🟢'}[rating.color])+' AML · '+esc(rating.reason.replaceAll('_',' '))+'</b>',
+ const {report,rating,scanners,risk,deep}=review;
+ const icon={critical:'⛔',high:'🔴',medium:'🟡',low:'🟢',unknown:'⚪'};
+ const sev={critical:'CRITICAL',high:'HIGH',medium:'MEDIUM',low:'LOW'};
+ const findings=risk.signals.slice(0,10).map(s=>'<b>'+sev[s.severity]+'</b> · '+esc(s.subject.replace('_',' '))+(s.subject==='address'||s.subject==='exposure'?'':' <code>'+esc(s.address)+'</code>')+'\n'+(s.url?'<a href="'+esc(s.url)+'">'+esc(s.source)+'</a>':esc(s.source))+' · '+esc(String(s.detail).slice(0,240))+(s.via?'\nvia <code>'+esc(s.via)+'</code>':''));
+ const exposure=risk.exposure.slice(0,5).map(e=>esc(e.symbol)+': received '+e.transfersIn+' (high-risk '+e.flaggedInShare+'%, sanctioned '+e.sanctionedInShare+'%) · sent '+e.transfersOut+' (high-risk '+e.flaggedOutShare+'%)');
+ const scanned=deep?deep.peers.filter(p=>deep.peerScans[p]).length:0,hops=deep?deep.secondHop.filter(h=>h.status==='ok').length:0;
+ return ['<b>'+icon[rating.level]+' AML · '+esc(levelLabel(rating.level))+'</b> · '+esc(confidenceLabel(rating.confidence)),
   '<code>'+esc(address)+'</code>',
   '<b>Why this result?</b>\n'+esc(amlExplanation(review)[0]),
-  'OFAC retrieved: '+esc(report.sanctions.retrievedAt),
-  'Snapshot: '+(report.sanctions.fresh?'fresh':'STALE'),
-  ...review.additionalSources.map(s=>esc(s.name)+' · retrieved '+esc(s.retrievedAt)),
-  ...(review.additionalStale?['Additional lists are stale; current status is unverified.']:[]),
-  'Coverage: '+esc(report.sanctions.status)+' · '+report.transferCount+' loaded transfers',
-  ...findings,
-  '<b>Live scanners · this address only</b>',
-  ...(scanners?scanners.sources.map(s=>'<a href="'+esc(s.url)+'">'+esc(s.name)+'</a> · '+esc(scannerStatus(s))+(s.totalChecks?' · '+s.checks+'/'+s.totalChecks:'')+'\nRetrieved: '+esc(s.checkedAt||'not checked')+'\n'+(s.findings.length?s.findings.map(f=>(f.kind==='risk'?'Source signal: ':'Public label: ')+esc(f.label)+(f.attribution?' · '+esc(f.attribution):'')).join('\n'):s.status==='ok'?'No risk flags returned; not a safety certification.':'')):['Live scanners have not returned a valid result.']),
-  ...(!review.scannerFresh?['Scanner evidence is missing or expired; refresh the check.']:[]),
-  'Counterparties are checked against downloaded lists. Online scans cover this address only. Incoming transfers may be unsolicited; counterparty findings do not prove wrongdoing by this wallet.',
-  'Exchange labels are context. Providers may reuse the same reports; they are not independent votes. No invented percentage score.',
-
-  'The result covers loaded data and the named snapshots. Green means no signals in this sample. Historical community reports and counterparty matches require review.',
+  ...(findings.length?['<b>Findings</b>\n'+findings.join('\n\n')]:[]),
+  ...(exposure.length?['<b>Value exposure (loaded sample, per asset)</b>\n'+exposure.join('\n')]:[]),
+  '<b>Coverage</b>\nOFAC: '+(report.sanctions.fresh?'fresh':'STALE, '+(report.sanctions.ageHours??'?')+' h old')+' · '+report.sanctions.coveredRecords+' addresses for this network\n'+
+   'Transfers: '+report.transferCount+(report.multiInputTransfers?' ('+report.multiInputTransfers+' multi-input)':'')+' · counterparties: '+report.counterparties.length+'\n'+
+   'Counterparty scans: '+(deep?scanned+'/'+deep.peers.length:'not run')+' · second hop: '+(deep?hops+'/'+deep.secondHop.length:'not run')+'\n'+
+   (scanners?scanners.sources.map(s=>'<a href="'+esc(s.url)+'">'+esc(s.name)+'</a> · '+esc(scannerStatus(s))+(s.totalChecks?' · '+s.checks+'/'+s.totalChecks:'')).join('\n'):'Live scanners: unavailable'),
+  ...(risk.gaps.length?['<b>Limitations</b>\n'+risk.gaps.slice(0,6).map(g=>(g.essential?'● ':'○ ')+esc(g.detail)).join('\n')]:[]),
+  'Incoming transfers may be unsolicited; counterparty findings do not prove wrongdoing by this wallet. No invented percentage score.',
  ].join('\n\n');
 }
 

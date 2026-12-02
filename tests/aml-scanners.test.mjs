@@ -46,7 +46,7 @@ test('collector combines providers, caches concurrent requests and never leaks s
  const [first,second]=await Promise.all([collect('ethereum',address),collect('ethereum',address)]);
  assert.equal(urls.length,2);assert.deepEqual(first,second);
  assert(validScannerFeed(first,'ethereum',address));
- assert.equal(first.sources.length,2);
+ assert.equal(first.sources.length,3);assert.equal(first.sources[2].id,'chainalysis');assert.equal(first.sources[2].status,'not_configured');
  const tron=createScannerCollector(async(url,headers)=>url.includes('goplus')?go():{redTag:'',blueTag:'Bybit',greyTag:'',publicTag:''},{TRONSCAN_API_KEY:'fixture-secret'});
  const feed=await tron('tron','TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn');
  assert(!JSON.stringify(feed).includes('fixture-secret'));
@@ -57,29 +57,30 @@ test('provider failures, missing keys and unsupported networks remain explicit',
  let requests=0;
  const collect=createScannerCollector(async()=>{requests++;throw Error('secret upstream error');},{});
  const eth=await collect('ethereum',address);
- assert(eth.sources.every(s=>s.status==='unavailable'));
+ assert(eth.sources.filter(s=>s.id!=='chainalysis').every(s=>s.status==='unavailable'));
  assert(!JSON.stringify(eth).includes('secret'));
  const tron=await collect('tron','TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn');
  assert.equal(tron.sources[1].status,'not_configured');
  const before=requests;
- for(const network of ['bitcoin','solana','ton']){
-  assert.equal((await collect(network,'address')).sources[0].status,'unsupported');
+ for(const [network,value] of [['bitcoin','1BoatSLRHtKNngkdXEeobR76b53LETtpyT'],['solana','So11111111111111111111111111111111111111112'],['ton','EQDtFpEwcFAEcRe5mLVh2N6C0x-_hJEM7W61_JLnSF74p4q2']]){
+  assert.equal((await collect(network,value)).sources[0].status,'unsupported');
+  await assert.rejects(collect(network,'address'));
  }
  assert.equal(requests,before);
  await assert.rejects(collect('ethereum','https://127.0.0.1/'));
  await assert.rejects(collect('__proto__',address));
 });
 
-test('desktop and bot share decisions and explanations; source flags require review, not inherited guilt',async()=>{
+test('desktop and bot share decisions and explanations; strong scanner flags on the address are high risk',async()=>{
  const collect=createScannerCollector(async url=>url.includes('goplus')?{...go(),result:{...go().result,phishing_activities:'1'}}:{hash:address,is_scam:false},{});
  const feed=await collect('ethereum',address);
  const review=buildAMLReview('ethereum',address,bundle,feed);
  const bot=amlReport('ethereum',address,{...bundle,scannerEvidence:feed});
  assert.deepEqual(bot.rating,review.rating);
- assert.equal(review.rating.color,'yellow');assert.equal(review.rating.reason,'review_signals');
+ assert.equal(review.rating.color,'red');assert.equal(review.rating.reason,'high_risk_signals');assert.equal(review.rating.level,'high');
  assert.equal(review.report.riskScore,null);
- assert(amlExplanation(review,'ru')[0].includes('не доказывает'));
- assert(amlExplanation(review,'zh')[0].includes('需要审查'));
+ assert(amlExplanation(review,'ru')[0].includes('высокого риска'));
+ assert(amlExplanation(review,'zh')[0].includes('高风险'));
  const text=amlText('ethereum',address,{...bundle,scannerEvidence:feed});
  assert.match(text,/Why this result/);assert.match(text,/GoPlus/);assert.match(text,/phishing activities/);
  const pdf=amlReportData({...review.report,rating:review.rating,scannerEvidence:feed,explanation:amlExplanation(review)});
@@ -109,7 +110,7 @@ test('AML route rejects invalid inputs before any provider calls and returns exp
  assert.equal(response.headers.get('cache-control'),'no-store');
 });
 
-test('green requires fresh complete sources; counterparty sanctions are yellow and direct sanctions are red',async()=>{
+test('green requires fresh complete sources; counterparty sanctions are high risk and direct sanctions are critical',async()=>{
  const now=new Date().toISOString();
  const snapshot={...ofac,retrievedAt:now,records:ofac.records.filter(r=>![address,peer].includes(r.address.toLowerCase()))};
  const feed={ofac:snapshot,additional:additional.map(s=>({...s,retrievedAt:now}))};
@@ -127,9 +128,11 @@ test('green requires fresh complete sources; counterparty sanctions are yellow a
  const emptyChecks={...scanners,sources:scanners.sources.map(s=>({...s,checks:0,totalChecks:0}))};
  assert.equal(buildAMLReview('ethereum',address,bundle,emptyChecks).rating.color,'yellow');
  await refreshAML(async()=>({...feed,ofac:{...snapshot,records:[...snapshot.records,{address:peer,uid:'123',currency:'ETH',entity:'Test fixture',programs:[]}]}}),true);
- assert.equal(buildAMLReview('ethereum',address,bundle,scanners).rating.color,'yellow');
+ {const r=buildAMLReview('ethereum',address,bundle,scanners);assert.equal(r.rating.color,'red');assert.equal(r.rating.reason,'high_risk_signals');
+  // the only received ETH came from the sanctioned peer: majority exposure is critical
+  assert.equal(r.rating.level,'critical');assert(r.risk.signals.some(s=>s.code==='majority_sanctioned_funds'));assert.equal(r.risk.exposure[0].sanctionedInShare,100);}
  await refreshAML(async()=>({...feed,ofac:{...snapshot,records:[...snapshot.records,{address,uid:'123',currency:'ETH',entity:'Test fixture',programs:[]}]}}),true);
- assert.equal(buildAMLReview('ethereum',address,bundle,scanners).rating.color,'red');
+ {const r=buildAMLReview('ethereum',address,bundle,scanners);assert.equal(r.rating.color,'red');assert.equal(r.rating.reason,'direct_sanctions_match');assert.equal(r.rating.level,'critical');}
 });
 
 test('Blockscout credentials only go to its fixed API host and never enter evidence links',async()=>{
