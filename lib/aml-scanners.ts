@@ -1,5 +1,6 @@
 // Server-side adapters. Provider URLs are fixed; keys never enter the report.
 import {securityFlags,chains,explorers} from './aml-scanner-types.ts';
+import {addressFamily,networkFamily} from './address-normalize.ts';
 import type {ScannerFeed,ScannerSource,ScannerFinding} from './aml-scanner-types.ts';
 
 const clean=(value:unknown)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,180):'';
@@ -53,10 +54,19 @@ export function parseTronscan(data:any){
  return {findings,checks:1,totalChecks:1,status:'ok'} as const;
 }
 
+export function parseChainalysis(data:any){
+ if(!object(data)||!Array.isArray(data.identifications))throw Error('Invalid Chainalysis response');
+ const findings:ScannerFinding[]=data.identifications.slice(0,20).filter(object).map((item:any)=>({
+  code:item.category==='sanctions'?'sanctioned':'chainalysis_'+clean(item.category).toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,40),
+  label:clean(item.name)||clean(item.category)||'Chainalysis identification',kind:'risk' as const,attribution:clean(item.url||item.description)}));
+ return {findings,checks:1,totalChecks:1,status:'ok'} as const;
+}
+
 export function createScannerCollector(read:typeof readJSON=readJSON,env:Record<string,string|undefined>=process.env){
  const cache=new Map<string,{expires:number;value:Promise<ScannerFeed>}>();let active=0;
  return async function collect(network:string,address:string):Promise<ScannerFeed>{
   if(!['bitcoin','solana','ton',...Object.keys(chains)].includes(network))throw Error('Invalid network');
+  if(!chains[network]&&addressFamily(address)!==networkFamily(network))throw Error('Invalid address');
   if(chains[network]&&(network==='tron'?!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address):!/^0x[\da-f]{40}$/i.test(address)))throw Error('Invalid address');
   const key=network+':'+(explorers[network]?address.toLowerCase():address),cached=cache.get(key);
   if(cached&&cached.expires>Date.now())return cached.value;
@@ -90,6 +100,11 @@ export function createScannerCollector(read:typeof readJSON=readJSON,env:Record<
    if(network==='tron'){
     const s=source('tronscan','TRONSCAN','https://tronscan.org/#/address/'+address);
     if(env.TRONSCAN_API_KEY)query(s,'https://apilist.tronscanapi.com/api/account/tag?address='+address,parseTronscan,{'TRON-PRO-API-KEY':env.TRONSCAN_API_KEY});
+    else sources.push({...s,status:'not_configured'});
+   }
+   {
+    const s=source('chainalysis','Chainalysis Sanctions API','https://public.chainalysis.com/');
+    if(env.CHAINALYSIS_API_KEY)query(s,'https://public.chainalysis.com/api/v1/address/'+encodeURIComponent(address),parseChainalysis,{'X-API-Key':env.CHAINALYSIS_API_KEY});
     else sources.push({...s,status:'not_configured'});
    }
    await Promise.all(tasks);

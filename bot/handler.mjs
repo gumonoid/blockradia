@@ -1,6 +1,7 @@
 import {createAdminPanel} from './admin.mjs';
 import {randomBytes} from 'node:crypto';
 import {networks,candidates,extractAddresses,units,escapeHTML as esc,short,explorerLink} from './networks.mjs';
+import {runDeepCheck} from '../lib/aml-deep.ts';
 import {walletText,transactionRows,historyText,amlText,amlReport,csvReport,graphSVG,priceSVG} from './reports.mjs';
 import {exchangeAddresses,getExchangeLabel} from '../lib/exchanges.ts';
 import {renderPNG} from './png.mjs';
@@ -143,6 +144,16 @@ export function createBot({api,store,explorer:fetchExplorer,username,adminIds=''
    if(!validScannerFeed(bundle.scannerEvidence,network,address)||Date.now()-Date.parse(bundle.scannerEvidence.checkedAt)>300000){
     const fresh=await explorer(network,'aml-address',address).catch(()=>null);
     bundle.scannerEvidence=validScannerFeed(fresh,network,address)?fresh:null;
+    store.set('session:'+id,{...data,bundle,owner,chat:chat.id,created:Date.now()});
+   }
+   if(!bundle.amlDeep){
+    // Counterparty scanners and second-hop exposure, bounded so the reply stays responsive.
+    const report=amlReport(network,address,bundle).report;
+    const fetchJSON=path=>{const q=new URLSearchParams(path.split('?')[1]);return explorer(network,q.get('action'),q.get('q'));};
+    bundle.amlDeep=await Promise.race([
+     runDeepCheck({network,address,report,fetchJSON,limit:4}),
+     new Promise(resolve=>setTimeout(()=>resolve(null),45000)),
+    ]).catch(()=>null);
     store.set('session:'+id,{...data,bundle,owner,chat:chat.id,created:Date.now()});
    }
    await say(chat,amlText(network,address,bundle),{reply_markup:keyboard(id,network,address)});

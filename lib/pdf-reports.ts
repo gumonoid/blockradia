@@ -74,7 +74,17 @@ export function amlReportData(data:any):Report{
   ...(p.hashes||[]).map((hash:string)=>'TX '+hash),
  ]);
  const extra=(data.additionalSignals||[]).flatMap((p:any)=>(p.signals||p.items||[]).map((s:any)=>[p.address,s.name,s.comment,s.date,s.scope,s.source].filter(Boolean).join('\n')));
- return {title:'AML evidence report',network:data.network,address:data.address,createdAt:data.generatedAt,status:[data.rating?.color,data.rating?.reason].filter(Boolean).join(' - '),sections:[
+ const risk=data.risk||{signals:[],exposure:[],gaps:[]};
+ const deep=data.deep;
+ return {title:'AML screening report',network:data.network,address:data.address,createdAt:data.generatedAt,status:[data.rating?.level?String(data.rating.level).toUpperCase()+' RISK':data.rating?.color,data.rating?.confidence?data.rating.confidence+' coverage':data.rating?.reason].filter(Boolean).join(' - '),sections:[
+  {title:'Risk findings',lines:risk.signals?.length?risk.signals.map((s:any)=>[String(s.severity).toUpperCase()+' | '+s.subject+' | '+s.code,s.subject==='address'||s.subject==='exposure'?'':s.address,s.via?'via '+s.via:'',s.source,s.detail,s.url].filter(Boolean).join('\n')):['No risk findings in the checked sources and loaded transfers.']},
+  {title:'Value exposure by asset (direct counterparties, loaded sample)',lines:risk.exposure?.length?risk.exposure.map((e:any)=>[e.symbol+' ('+e.asset+')','Received: '+e.incoming+' in '+e.transfersIn+' transfers | from high-risk '+e.flaggedInShare+'% | from sanctioned '+e.sanctionedInShare+'%','Sent: '+e.outgoing+' in '+e.transfersOut+' transfers | to high-risk '+e.flaggedOutShare+'% | to sanctioned '+e.sanctionedOutShare+'%'].join('\n')):['No value flows in the loaded sample.']},
+  {title:'Coverage limitations',lines:risk.gaps?.length?risk.gaps.map((g:any)=>(g.essential?'[essential] ':'')+g.detail):['All planned checks completed.']},
+  {title:'Counterparty deep check',lines:deep?[
+   'Started: '+deep.startedAt+' | Finished: '+(deep.finishedAt||'in progress'),
+   'Counterparties scanned live: '+deep.peers.filter((p:string)=>deep.peerScans?.[p]).length+'/'+deep.peers.length,
+   ...(deep.secondHop||[]).map((h:any)=>'Second hop via '+h.address+' | '+h.status+' | '+h.transferCount+' transfers | '+h.counterparties+' addresses | flagged '+h.flagged.length+(h.partial?' | partial history':'')),
+  ]:['Not run.']},
   {title:'Coverage and source freshness',lines:[
    'Loaded transfers: '+(data.transferCount??0),
    'Coverage: '+(data.coverage||'loaded_transfers_only'),
@@ -87,11 +97,11 @@ export function amlReportData(data:any):Report{
   ]},
   {title:'Why this result?',lines:Array.isArray(data.explanation)?data.explanation:['See the source evidence and coverage below.']},
   {title:'Additional list snapshots',lines:(data.listSources||[]).map((s:any)=>[s.name,s.source,'Retrieved: '+s.retrievedAt,'Records: '+s.recordCount,'Scope: '+s.scope,'SHA-256: '+s.sha256].join('\n'))},
-  {title:'Online scanner evidence — this address only',lines:data.scannerEvidence?.sources?.length?data.scannerEvidence.sources.flatMap((s:any)=>[
+  {title:'Online scanner evidence — this address',lines:data.scannerEvidence?.sources?.length?data.scannerEvidence.sources.flatMap((s:any)=>[
    s.name+' | '+s.status+' | '+s.checks+'/'+s.totalChecks+' checks',
    'Retrieved: '+(s.checkedAt||'not checked')+' | '+s.url,
    ...(s.findings||[]).map((f:any)=>f.kind+': '+f.label+(f.attribution?' | '+f.attribution:'')),
-   'Counterparties were not scanned online. Source labels are not proof of wrongdoing.',
+   'Source labels are not proof of wrongdoing.',
   ]):['No online scanner evidence available. This is not a clean result.']},
   {title:'Address attribution',lines:data.attribution?[[data.attribution.name||data.attribution.label,data.attribution.source,data.attribution.checkedAt].filter(Boolean).join('\n')]:['No attribution in the bundled registry.']},
   {title:'Direct sanctions matches',lines:findings.length?findings:['No exact matches in the checked snapshot.']},

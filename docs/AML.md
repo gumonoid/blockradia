@@ -1,18 +1,33 @@
-# AML evidence review
+# AML screening
 
-The address screen includes preliminary, local analysis of the loaded transfer sample. It lists direct counterparties, incoming/outgoing transfer counts, transaction hashes, and exact network-scoped exchange attributions with source URLs and snapshot dates. Reports can be exported as JSON. Exchange identity is not inherited by adjacent addresses. Self transfers do not create counterparties; repeated transfer IDs are counted once.
+BlockRadia screens an address with rule-based checks. Every result names the evidence behind it; no probability or percentage risk score is invented.
 
-The module screens exact addresses against a bundled official OFAC SDN snapshot. It does not infer criminal activity, calculate a risk score, or certify an address as safe. Unknown attribution means unknown. A public exchange label is informational and may be historical. Coverage is restricted to transfers actually returned by the provider, including any provider failures or history limits shown elsewhere in the address view. Counts represent transfer events, not necessarily unique transactions. No value-based exposure percentage is calculated across different assets.
+## Risk levels
 
-The report is generated locally without additional network requests. It contains public addresses, transaction hashes, and attribution sources; review it before sharing. Labels come from the bundled exchange registry, not a live AML provider.
+| Level | When |
+|---|---|
+| Critical | The address is on the OFAC SDN list (exact match on this network, or the same EVM key on another EVM network) — regardless of snapshot age; a scanner reports a sanctions identification; or ≥50% of the value received (or sent) in one asset went directly from (to) sanctioned addresses. |
+| High | A direct counterparty is sanctioned; a strong scanner flag on the address (theft, phishing, laundering, mixer, darknet, cybercrime, explorer scam flag, TRONSCAN red tag, Chainalysis identification); an unverified third-party sanctions list match; or ≥25% of value received in one asset came from high-risk counterparties. |
+| Medium | Historical community reports; weaker scanner flags; reports or scanner flags on counterparties (capped at high); sanctioned addresses one hop further (second hop). |
+| Low | No signals in the checked sources. |
+
+The level is the most severe finding. Separately, **coverage** (full / partial / insufficient) states whether the checks could be completed: missing or loading history, a stale OFAC snapshot, no OFAC coverage for the network or missing live scanner results are essential gaps. With an essential gap and no findings the result is "risk unknown", never green.
+
+## What is checked
+
+1. **Sanctions (OFAC SDN).** Exact address match after canonicalisation: EVM and bech32 are case-insensitive; TON friendly and raw forms are folded (checksum verified). Currency tags are mapped to networks; multi-ledger stablecoin tags (USDT, USDC…) are scoped by address format, so a USDT record with a Tron address is a Tron match. An EVM record matched on another EVM network is reported as `same_key`. A stale snapshot never clears a listed address.
+2. **Live scanners for the address.** GoPlus (EVM, Tron), Blockscout (EVM), TRONSCAN (Tron, server key), Chainalysis Sanctions API (all networks, optional server key `CHAINALYSIS_API_KEY`).
+3. **Direct counterparties** in the loaded sample against OFAC and the address lists. Bitcoin multi-input transactions (CoinJoin, consolidations) are no longer dropped: every input is treated as a counterparty because inputs cannot be tied to outputs.
+4. **Deep check** (runs automatically when the history has loaded): live scanners for the 6 most active counterparties (4 in the Telegram bot) and their own transfer histories (second hop), screened against sanctions and address lists. Counterparties labelled as known exchanges are scanned but not expanded.
+5. **Value exposure** per asset: share of received and sent value linked to high-risk and sanctioned direct counterparties. Different assets are never added together.
 
 ## OFAC screening
 
 The snapshot is downloaded from the official OFAC Sanctions List Service. It retains entity IDs, currency tags, programs, publication date, retrieval date and SHA-256 of the source XML. Refresh it with `python scripts/import-ofac.py`, then rebuild the desktop app. Refresh is currently maintainer-operated, not automatic in installed applications. The importer atomically replaces the snapshot only after successful parsing and rejects empty exports; removed entries disappear on replacement.
 
-A snapshot older than 24 hours is explicitly stale. Historical matches remain visible for review but are not current findings. Matching is exact; EVM address casing is normalized. Currency tags are not silently propagated between EVM networks. A matching address with an unconfirmed chain requires manual review. Networks without native-currency records are reported as coverage unconfirmed. TON friendly/raw address equivalence is not yet supported by sanctions matching. No fuzzy identity matching is performed.
+A snapshot older than 24 hours is explicitly stale. Historical matches remain visible for review but are not current findings. Matching is exact after canonicalisation (see above). No fuzzy identity matching is performed. Networks without OFAC address records (currently TON) are reported as an essential coverage gap.
 
-Only OFAC SDN explicit digital-currency identifiers are screened. UK, EU, UN and other lists, entity ownership rules, off-chain identity, indirect exposure and behavioral AML detection are outside current coverage. The module is not a complete compliance or AML service. Transfer evidence covers the loaded sample only. No percentage of illicit funds or pass/fail clearance is inferred.
+Only OFAC SDN explicit digital-currency identifiers are screened directly. UK (partial third-party extraction), EU and UN lists, entity ownership rules, off-chain identity, exposure beyond the second hop and behavioural detection are outside current coverage. The module is not a complete compliance or AML service. Transfer evidence covers the loaded sample only. No percentage of illicit funds or pass/fail clearance is inferred.
 
 Source documentation: https://ofac.treasury.gov/sanctions-list-service
 
@@ -27,8 +42,15 @@ Source documentation: https://ofac.treasury.gov/sanctions-list-service
 
 Additional snapshot provenance and raw-file SHA-256 are stored in lib/aml-additional.json. MIT attribution and license texts are retained in AML_DATA_LICENSES.md. These snapshots are bundled; installed apps do not automatically refresh them.
 
-Red means a fresh, direct OFAC address match whose currency tag matches the selected network. Yellow means a historical/community report, counterparty exposure, ambiguous network, stale sanctions snapshot, unavailable coverage, empty sample, or incomplete history loading. Green means no signals in the checked sample and fresh OFAC checks for that network; it does not mean safe or globally screened. Historical community data cannot establish absence of current scam activity. No numeric probability or AML score is fabricated. Every exported report contains the color, reason and underlying source findings.
+Colors: red = critical or high, yellow = medium or risk unknown, green = low with no essential coverage gap. Green does not mean safe or globally screened. Every exported report contains the level, coverage, findings, value exposure, limitations and source provenance.
 
 ## Runtime updates
 
 Updated desktop and bot builds also request the shared API AML feed. The updated API refreshes OFAC and additional address sources hourly. The bundled files remain a fallback. Each source retains its own retrieval date. See [research workspace](RESEARCH_WORKSPACE.md) for runtime coverage and deployment. Earlier snapshot import commands apply to the bundled fallback files.
+
+## Limitations
+
+- Attribution of addresses to services (exchanges, mixers, darknet markets, scams) comes only from the bundled exchange registry, public explorer labels and the configured scanners. Commercial attribution graphs (Chainalysis Reactor/KYT, TRM, Elliptic) are not included.
+- The transfer sample is limited (for example, the last 100 Bitcoin transactions); exposure percentages describe that sample only.
+- Second hop covers the most active counterparties, not all of them.
+- Incoming transfers can be unsolicited (dusting); a counterparty finding does not establish ownership, intent or the origin of every coin.
