@@ -61,11 +61,12 @@ export function getBridgeLabel(network:string,address:string):BridgeLabel|undefi
 // - common-input: addresses spending together in one Bitcoin transaction usually share a wallet,
 //   unless the transaction is a CoinJoin;
 // - common-funder: account wallets whose first loaded incoming native transfer came from the same
-//   non-exchange, non-bridge address were often created by one operator.
+//   non-exchange, non-bridge address were often created by one operator. Only wallets whose own
+//   history is loaded (`loaded`) qualify: for the others the sample shows only who paid them last.
 export type ClusterHint={kind:'common-input'|'common-funder';members:string[];via?:string};
 
-export function ownershipHints(network:string,transfers:GraphTransfer[],options:{present?:(address:string)=>boolean;ignoreFunder?:(address:string)=>boolean}={}):ClusterHint[]{
- const present=options.present||(()=>true);
+export function ownershipHints(network:string,transfers:GraphTransfer[],options:{present?:(address:string)=>boolean;loaded?:(address:string)=>boolean;ignoreFunder?:(address:string)=>boolean}={}):ClusterHint[]{
+ const present=options.present||(()=>true),loaded=options.loaded||present;
  const hints:ClusterHint[]=[];
  // Union-find over co-spent inputs.
  const parent=new Map<string,string>();
@@ -94,7 +95,7 @@ export function ownershipHints(network:string,transfers:GraphTransfer[],options:
   }
   const funded=new Map<string,string[]>();
   for(const [to,{from}] of first){
-   if(!present(to)||options.ignoreFunder?.(from)||getBridgeLabel(network,from))continue;
+   if(!present(to)||!loaded(to)||options.ignoreFunder?.(from)||getBridgeLabel(network,from))continue;
    funded.set(from,[...(funded.get(from)||[]),to]);
   }
   for(const [via,members] of funded)if(members.length>1)hints.push({kind:'common-funder',via,members:members.sort()});

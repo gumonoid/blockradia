@@ -329,10 +329,10 @@ details.aml-block > summary { padding: 11px 0; font-weight: 500; }
 
 /* Investigation tools: timeline, bridges, ownership hints, tracing */
 .legend-bridge { background: #e58f5a; }
-.graph-timeline { position: absolute; z-index: 2; top: 52px; right: 14px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 11px; background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .1); backdrop-filter: blur(8px); color: #c6cce0; font-size: 12px; }
-.graph-timeline input[type=range] { width: 110px; accent-color: #ad92f1; }
+.graph-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 18px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 12px; }
+.graph-timeline input[type=range] { flex: 1 1 140px; min-width: 100px; accent-color: var(--accent); }
 .graph-timeline span { min-width: 84px; text-align: center; font-variant-numeric: tabular-nums; }
-.graph-timeline button { padding: 4px 8px; border-radius: 7px; border: 1px solid rgb(255 255 255 / .18); background: transparent; color: inherit; font-size: 12px; }
+.graph-timeline button { min-height: 28px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; }
 .graph-note { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-size: 12px; line-height: 1.45; }
 .graph-note b { font-weight: 600; }
 .graph-note ul { margin: 0; padding-left: 16px; }

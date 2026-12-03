@@ -62,6 +62,8 @@ test('common first funder groups wallets but ignores exchanges and later transfe
  const rows=[t('1','0xF','0xa',1,{timestamp:'2026-01-01T00:00:00Z'}),t('2','0xf','0xB',1,{timestamp:'2026-01-02T00:00:00Z'}),t('3','0xc','0xa',1,{timestamp:'2026-02-01T00:00:00Z'}),t('4','0xe','0xc',1,{timestamp:'2026-01-01T00:00:00Z'}),t('5','0xe','0xd',1,{timestamp:'2026-01-01T00:00:00Z'})];
  const hints=ownershipHints('ethereum',rows,{ignoreFunder:a=>a==='0xe'});
  assert.deepEqual(hints,[{kind:'common-funder',via:'0xf',members:['0xa','0xb']}]);
+ // Wallets whose own history is not loaded only show who paid them from the root's sample.
+ assert.deepEqual(ownershipHints('ethereum',rows,{ignoreFunder:a=>a==='0xe',loaded:a=>a==='0xa'}),[]);
 });
 test('trace targets pick the largest recipients of one asset above the minimum',()=>{
  const rows=[t('1','A','b',5),t('2','A','b',1),t('3','A','c',2),t('4','A','d',0.5),t('5','A','e',100,{asset:'usdt',symbol:'USDT'}),t('6','x','A',9)];
