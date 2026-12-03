@@ -13,10 +13,11 @@ const keyOf=(network:string,address:string)=>EVM.includes(network)?address.toLow
 // which this explorer does not follow automatically.
 export type BridgeLabel={name:string;to:string;source:string};
 const ARBITRUM_DOCS='https://docs.arbitrum.io/build-decentralized-apps/reference/contract-addresses';
-const OPTIMISM_DOCS='https://docs.optimism.io/chain/addresses';
+const OPTIMISM_DOCS='https://github.com/ethereum-optimism/superchain-registry/blob/main/superchain/configs/mainnet/op.toml';
+const OP_PREDEPLOYS='https://specs.optimism.io/protocol/predeploys.html';
 const BASE_DOCS='https://docs.base.org/base-chain/network-information/base-contracts';
-const POLYGON_DOCS='https://docs.polygon.technology/pos/reference/contracts/genesis-contracts/';
-const ACROSS_DOCS='https://docs.across.to/reference/contract-addresses';
+const POLYGON_DOCS='https://static.polygon.technology/network/mainnet/v1/index.json';
+const ACROSS_DOCS='https://github.com/across-protocol/contracts/blob/master/broadcast/deployed-addresses.md';
 const BRIDGES:Record<string,Record<string,BridgeLabel>>={
  ethereum:{
   '0x8315177ab297ba92a06054ce80a67ed4dbd7ed3a':{name:'Arbitrum One Bridge',to:'arbitrum',source:ARBITRUM_DOCS},
@@ -30,7 +31,7 @@ const BRIDGES:Record<string,Record<string,BridgeLabel>>={
   '0xa0c68c638235ee32657e8f720a23cec1bfc77c77':{name:'Polygon PoS RootChainManager',to:'polygon',source:POLYGON_DOCS},
   '0x8484ef722627bf18ca5ae6bcf031c23e6e922b30':{name:'Polygon PoS Ether Predicate',to:'polygon',source:POLYGON_DOCS},
   '0x40ec5b33f54e0e8a33a975908c5ba1c14e5bbbdf':{name:'Polygon PoS ERC-20 Predicate',to:'polygon',source:POLYGON_DOCS},
-  '0x401f6c983ea34274ec46f84d70b31c151321188b':{name:'Polygon Plasma Bridge',to:'polygon',source:POLYGON_DOCS},
+  '0x401f6c983ea34274ec46f84d70b31c151321188b':{name:'Polygon Plasma Deposit Manager',to:'polygon',source:POLYGON_DOCS},
   '0x5c7bcd6e7de5423a257d81b442095a1a6ced35c5':{name:'Across SpokePool',to:'multichain',source:ACROSS_DOCS},
  },
  arbitrum:{
@@ -38,9 +39,9 @@ const BRIDGES:Record<string,Record<string,BridgeLabel>>={
   '0x5288c571fd7ad117bea99bf60fe0846c4e84f933':{name:'Arbitrum L2 Gateway Router',to:'ethereum',source:ARBITRUM_DOCS},
  },
  optimism:{
-  '0x4200000000000000000000000000000000000010':{name:'OP L2 Standard Bridge',to:'ethereum',source:OPTIMISM_DOCS},
-  '0x4200000000000000000000000000000000000016':{name:'OP L2→L1 Message Passer',to:'ethereum',source:OPTIMISM_DOCS},
-  '0x4200000000000000000000000000000000000007':{name:'OP L2 Cross-Domain Messenger',to:'ethereum',source:OPTIMISM_DOCS},
+  '0x4200000000000000000000000000000000000010':{name:'OP L2 Standard Bridge',to:'ethereum',source:OP_PREDEPLOYS},
+  '0x4200000000000000000000000000000000000016':{name:'OP L2→L1 Message Passer',to:'ethereum',source:OP_PREDEPLOYS},
+  '0x4200000000000000000000000000000000000007':{name:'OP L2 Cross-Domain Messenger',to:'ethereum',source:OP_PREDEPLOYS},
  },
  base:{
   '0x4200000000000000000000000000000000000010':{name:'Base L2 Standard Bridge',to:'ethereum',source:BASE_DOCS},
