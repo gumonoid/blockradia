@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "dom",
-      "dom.iterable"
-    ],
+    "lib": ["ES2022", "dom", "dom.iterable"],
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
@@ -13,23 +9,10 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
-  "include": [
-    "app/**/*.ts",
-    "app/**/*.tsx",
-    "components/**/*.tsx",
-    "lib/**/*.ts",
-    "desktop/ui/**/*.tsx"
-  ],
-  "exclude": [
-    "node_modules",
-    "desktop/node_modules",
-    "desktop/ui-dist",
-    "release"
-  ]
+  "include": ["app/**/*.ts", "app/**/*.tsx", "components/**/*.tsx", "lib/**/*.ts", "desktop/ui/**/*.tsx"],
+  "exclude": ["node_modules", "desktop/node_modules", "desktop/ui-dist", "release"]
 }

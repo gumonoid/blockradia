@@ -1,0 +1,11 @@
+node_modules/
+desktop/node_modules/
+desktop/ui-dist/
+release/
+work/
+.unslop-anything/
+package-lock.json
+desktop/package-lock.json
+lib/*.json
+lib/assets/
+*.md
