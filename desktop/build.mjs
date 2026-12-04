@@ -1,7 +1,7 @@
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { stripTypeScriptTypes } from 'node:module';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serviceURL } from '../lib/remote-explorer.ts';
@@ -19,22 +19,16 @@ await build({
   base: '/',
   build: { outDir: path.join(root, 'ui-dist'), emptyOutDir: true },
 });
+// Compiled imports keep their relative layout: lib/x.ts -> desktop/x.mjs, lib/explorer/x.ts -> desktop/explorer/x.mjs.
+const toModule = (code) => code.replace(/(from\s+'[^']+)\.ts'/g, "$1.mjs'");
 const source = await readFile(path.join(root, '../app/api/explorer/route.ts'), 'utf8');
-const result = stripTypeScriptTypes(source);
-await writeFile(
-  path.join(root, 'api.mjs'),
-  result
-    .replaceAll('../../../lib/bounded-json.ts', './bounded-json.mjs')
-    .replaceAll('../../../lib/aml-scanners.ts', './aml-scanners.mjs')
-    .replaceAll('../../../lib/archive-history.ts', './archive-history.mjs')
-    .replaceAll('../../../lib/exchange-candles.ts', './exchange-candles.mjs')
-    .replaceAll('../../../lib/market-data.ts', './market-data.mjs')
-    .replaceAll('../../../lib/network-fees.ts', './network-fees.mjs')
-    .replaceAll('../../../lib/network-statistics.ts', './network-statistics.mjs')
-    .replaceAll('../../../lib/solana-throttle.ts', './solana-throttle.mjs')
-    .replaceAll('../../../lib/remote-explorer.ts', './remote-explorer.mjs')
-    .replaceAll('../../../lib/alchemy.ts', './alchemy.mjs'),
-);
+await writeFile(path.join(root, 'api.mjs'), toModule(stripTypeScriptTypes(source)).replaceAll('../../../lib/', './'));
+await mkdir(path.join(root, 'explorer'), { recursive: true });
+for (const file of await readdir(path.join(root, '../lib/explorer'))) {
+  if (!file.endsWith('.ts')) continue;
+  const code = await readFile(path.join(root, '../lib/explorer', file), 'utf8');
+  await writeFile(path.join(root, 'explorer', file.replace(/\.ts$/, '.mjs')), toModule(stripTypeScriptTypes(code)));
+}
 for (const name of [
   'bounded-json',
   'aml-scanners',
