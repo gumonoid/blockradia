@@ -9,9 +9,9 @@ import { additionalSignals } from '../../lib/aml-status';
 import { analyzeAML } from '../../lib/aml';
 import { refreshAML } from '../../lib/aml-refresh';
 import { quickPeriod, networkUnits, alertMatches } from '../../lib/workspace-ux';
+/** Subscribes the component to language changes and returns the dictionary translator. */
 export function useWords() {
-  const { language } = useI18n();
-  return (en: string, ru: string, zh: string) => (language === 'ru' ? ru : language === 'zh' ? zh : en);
+  return useI18n().t;
 }
 export type TableFilters = {
   text: string;
@@ -51,39 +51,35 @@ export function TableTools({
     fromDate = useRef<HTMLInputElement>(null),
     set = (key: keyof TableFilters, v: any) => onChange({ ...value, [key]: v });
   const labels = [
-    w('Hash', 'Хеш', '哈希'),
-    w('Date / time', 'Дата и время', '时间'),
-    w('Method', 'Метод', '方法'),
-    w('Block', 'Блок', '区块'),
-    w('Sender', 'Отправитель', '发送方'),
-    w('Recipient', 'Получатель', '接收方'),
-    w('Amount', 'Сумма', '金额'),
-    w('Status', 'Статус', '状态'),
+    w('Хеш'),
+    w('Дата и время'),
+    w('Метод'),
+    w('Блок'),
+    w('Отправитель'),
+    w('Получатель'),
+    w('Сумма'),
+    w('Статус'),
   ];
   const chipKeys = (['from', 'to', 'direction', 'asset', 'minimum'] as const).filter(
     (k) => value[k] && value[k] !== 'all',
   );
   const dates = rows.map((r) => Date.parse(r.timestamp || '')).filter(Number.isFinite);
   const chipLabels = {
-    from: w('From', 'С даты', '开始'),
-    to: w('Until', 'По дату', '结束'),
-    direction: w('Direction', 'Направление', '方向'),
-    asset: w('Asset', 'Монета', '币种'),
-    minimum: w('Min.', 'От', '最低'),
-    text: w('Search', 'Поиск', '搜索'),
+    from: w('С даты'),
+    to: w('По дату'),
+    direction: w('Направление'),
+    asset: w('Монета'),
+    minimum: w('От'),
+    text: w('Поиск'),
   };
   return (
     <div className="table-toolbox">
       <div className="compact-tools">
-        <div
-          className="research-tabs"
-          role="group"
-          aria-label={w('Transaction status', 'Статус транзакций', '交易状态')}
-        >
+        <div className="research-tabs" role="group" aria-label={w('Статус транзакций')}>
           {[
-            ['all', w('All', 'Все', '全部')],
-            ['confirmed', w('Confirmed', 'Подтверждённые', '已确认')],
-            ['pending', w('Pending', 'Ожидающие', '待确认')],
+            ['all', w('Все')],
+            ['confirmed', w('Подтверждённые')],
+            ['pending', w('Ожидающие')],
           ].map(([id, label]) => (
             <button key={id} aria-pressed={value.status === id} onClick={() => set('status', id)}>
               {label}
@@ -92,18 +88,18 @@ export function TableTools({
         </div>
         <input
           className="table-search"
-          aria-label={w('Search table', 'Поиск в таблице', '搜索表格')}
+          aria-label={w('Поиск в таблице')}
           value={value.text}
           onChange={(e) => set('text', e.target.value)}
-          placeholder={w('Address, hash or label', 'Адрес, хеш или метка', '地址、哈希或标签')}
+          placeholder={w('Адрес, хеш или метка')}
         />
         <button className="filter-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           <SlidersHorizontal size={14} />
-          {w('Filters', 'Фильтры', '筛选')}
+          {w('Фильтры')}
           {chipKeys.length > 0 && <b>{chipKeys.length}</b>}
         </button>
         <details className="column-picker">
-          <summary>{w('Columns', 'Столбцы', '列')}</summary>
+          <summary>{w('Столбцы')}</summary>
           <div>
             {labels.map((label, i) => (
               <label key={i}>
@@ -131,49 +127,37 @@ export function TableTools({
         <div className="period-shortcuts">
           {(['today', 'yesterday', 'week'] as const).map((id, i) => (
             <button key={id} onClick={() => onChange({ ...value, ...quickPeriod(id) })}>
-              {
-                [
-                  w('Today', 'Сегодня', '今天'),
-                  w('Yesterday', 'Вчера', '昨天'),
-                  w('Last 7 days', 'Последние 7 дней', '最近7天'),
-                ][i]
-              }
+              {[w('Сегодня'), w('Вчера'), w('Последние 7 дней')][i]}
             </button>
           ))}
-          <button onClick={() => fromDate.current?.focus()}>{w('Custom period', 'Свой период', '自定义时间')}</button>
-          <small>
-            {w(
-              'Up to 100 latest transactions for the selected period',
-              'До 100 последних операций за выбранный период',
-              '所选时段最新最多100笔交易',
-            )}
-          </small>
+          <button onClick={() => fromDate.current?.focus()}>{w('Свой период')}</button>
+          <small>{w('До 100 последних операций за выбранный период')}</small>
         </div>
       )}
       {open && (
         <div className="advanced-filters">
           <label>
-            {w('From', 'С даты', '开始日期')}
+            {w('С даты')}
             <input ref={fromDate} type="date" value={value.from} onChange={(e) => set('from', e.target.value)} />
           </label>
           <label>
-            {w('Until', 'По дату', '结束日期')}
+            {w('По дату')}
             <input type="date" min={value.from} value={value.to} onChange={(e) => set('to', e.target.value)} />
           </label>
           <label>
-            {w('Direction (wallet)', 'Направление (кошелёк)', '方向（钱包）')}
+            {w('Направление (кошелёк)')}
             <select value={value.direction} onChange={(e) => set('direction', e.target.value)}>
-              <option value="all">{w('All', 'Все', '全部')}</option>
-              <option value="in">{w('Incoming', 'Входящие', '转入')}</option>
-              <option value="out">{w('Outgoing', 'Исходящие', '转出')}</option>
+              <option value="all">{w('Все')}</option>
+              <option value="in">{w('Входящие')}</option>
+              <option value="out">{w('Исходящие')}</option>
             </select>
           </label>
           <label>
-            {w('Asset', 'Монета', '币种')}
+            {w('Монета')}
             <input value={value.asset} placeholder="BTC, ETH, USDT…" onChange={(e) => set('asset', e.target.value)} />
           </label>
           <label>
-            {w('Minimum amount', 'Минимальная сумма', '最低金额')}
+            {w('Минимальная сумма')}
             <input
               type="number"
               min="0"
@@ -191,19 +175,17 @@ export function TableTools({
               {chipLabels[k]}: {value[k]} <X size={11} />
             </button>
           ))}
-          <button onClick={() => onChange({ ...defaultFilters, hidden: value.hidden })}>
-            {w('Clear filters', 'Сбросить фильтры', '清除筛选')}
-          </button>
+          <button onClick={() => onChange({ ...defaultFilters, hidden: value.hidden })}>{w('Сбросить фильтры')}</button>
         </div>
       )}
       <p className="sample-caption">
-        {w('Matching transactions', 'Подходящие операции', '匹配的交易')} · {resultCount}
+        {w('Подходящие операции')} · {resultCount}
       </p>
       {dates.length > 0 && (
         <p className="sample-caption">
-          {w('Loaded dates', 'Даты выборки', '已加载日期')}: {new Date(Math.min(...dates)).toLocaleDateString()} —{' '}
+          {w('Даты выборки')}: {new Date(Math.min(...dates)).toLocaleDateString()} —{' '}
           {new Date(Math.max(...dates)).toLocaleDateString()} · {Intl.DateTimeFormat().resolvedOptions().timeZone}
-          {remoteDates ? ' · ' + w('Archive', 'Архив', '历史') : ''}
+          {remoteDates ? ' · ' + w('Архив') : ''}
         </p>
       )}
     </div>
@@ -271,7 +253,7 @@ export function AddressAlerts({
       try {
         investigationStorage.setItem('blockradia-alert-events', JSON.stringify(events));
       } catch {
-        setError(w('Could not save notifications', 'Не удалось сохранить уведомления', '无法保存通知'));
+        setError(w('Не удалось сохранить уведомления'));
       }
   }, [events, hydrated]);
   useEffect(() => {
@@ -297,7 +279,7 @@ export function AddressAlerts({
       investigationStorage.setItem('blockradia-watches', JSON.stringify(rows));
       setItems(rows);
     } catch {
-      setError(w('Unable to save watches', 'Не удалось сохранить адреса', '无法保存监控地址'));
+      setError(w('Не удалось сохранить адреса'));
     }
   }
   useEffect(() => {
@@ -334,7 +316,7 @@ export function AddressAlerts({
             setEvents((old) => [event, ...old].slice(0, 100));
             if (!privateInvestigation && typeof Notification !== 'undefined' && Notification.permission === 'granted')
               new Notification('BlockRadia AML', {
-                body: row.address + ' · ' + w('Attribution changed', 'Изменились метки', '标签变化'),
+                body: row.address + ' · ' + w('Изменились метки'),
               });
           }
           next[i] = { ...row, amlSnapshot };
@@ -386,7 +368,7 @@ export function AddressAlerts({
             setEvents((old) => [...additions, ...old].slice(0, 100));
             if (!privateInvestigation && typeof Notification !== 'undefined' && Notification.permission === 'granted')
               new Notification('BlockRadia', {
-                body: row.address + ' · ' + fresh.length + ' ' + w('new transactions', 'новых транзакций', '笔新交易'),
+                body: row.address + ' · ' + fresh.length + ' ' + w('новых транзакций'),
               });
           }
           next[i] = { ...row, amlSnapshot, ready: true, seen: [...new Set([...hashes, ...row.seen])].slice(0, 1000) };
@@ -395,15 +377,7 @@ export function AddressAlerts({
         }
       }
       if (!stopped) {
-        setError(
-          failed
-            ? w(
-                'Some checks were incomplete; retrying next cycle.',
-                'Часть проверок не завершена; повторим в следующем цикле.',
-                '部分检查未完成，将在下一周期重试。',
-              )
-            : '',
-        );
+        setError(failed ? w('Часть проверок не завершена; повторим в следующем цикле.') : '');
         save(next);
       }
     }
@@ -446,8 +420,8 @@ export function AddressAlerts({
     <div className="notification-center" ref={box}>
       <button
         className="icon-button notification-bell"
-        title={w('Notifications', 'Уведомления', '通知')}
-        aria-label={w('Notifications', 'Уведомления', '通知') + ' · ' + unread}
+        title={w('Уведомления')}
+        aria-label={w('Уведомления') + ' · ' + unread}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -455,39 +429,21 @@ export function AddressAlerts({
         {unread > 0 && <b>{unread}</b>}
       </button>
       {open && (
-        <section
-          className="notification-popover"
-          role="dialog"
-          aria-label={w('Notification center', 'Центр уведомлений', '通知中心')}
-        >
+        <section className="notification-popover" role="dialog" aria-label={w('Центр уведомлений')}>
           <header>
-            <h2>{w('Notifications', 'Уведомления', '通知')}</h2>
-            <button className="icon-button" onClick={() => setOpen(false)} aria-label={w('Close', 'Закрыть', '关闭')}>
+            <h2>{w('Уведомления')}</h2>
+            <button className="icon-button" onClick={() => setOpen(false)} aria-label={w('Закрыть')}>
               <X size={18} />
             </button>
           </header>
-          <p>
-            {w(
-              'Checks run while BlockRadia is running. The first check establishes a baseline.',
-              'Проверяем, пока BlockRadia запущена. Первая проверка запоминает исходные операции.',
-              '应用打开时检查。首次检查建立基线。',
-            )}
-          </p>
+          <p>{w('Проверяем, пока BlockRadia запущена. Первая проверка запоминает исходные операции.')}</p>
           {backgroundControl && (
             <label className="background-watch">
               <input type="checkbox" checked={background} onChange={(e) => void changeBackground(e.target.checked)} />
-              {w(
-                'Keep checking in the system tray when the window closes',
-                'Продолжать проверку в системном трее после закрытия окна',
-                '关闭窗口后在系统托盘中继续检查',
-              )}
+              {w('Продолжать проверку в системном трее после закрытия окна')}
             </label>
           )}
-          {backgroundError && (
-            <p role="status">
-              {w('The system tray could not be enabled.', 'Не удалось включить системный трей.', '无法启用系统托盘。')}
-            </p>
-          )}
+          {backgroundError && <p role="status">{w('Не удалось включить системный трей.')}</p>}
           {address ? (
             <button
               className="export-button"
@@ -507,18 +463,14 @@ export function AddressAlerts({
                 );
               }}
             >
-              {watching
-                ? w('Stop watching this wallet', 'Не отслеживать кошелёк', '停止监控钱包')
-                : w('Watch this wallet', 'Отслеживать кошелёк', '监控钱包')}
+              {watching ? w('Не отслеживать кошелёк') : w('Отслеживать кошелёк')}
             </button>
           ) : (
-            <p>
-              {w('Open a wallet to watch it.', 'Открой кошелёк, чтобы включить отслеживание.', '打开钱包以启用监控。')}
-            </p>
+            <p>{w('Открой кошелёк, чтобы включить отслеживание.')}</p>
           )}
           <details>
             <summary>
-              {w('Watched wallets', 'Отслеживаемые кошельки', '监控的钱包')} · {items.length}/10
+              {w('Отслеживаемые кошельки')} · {items.length}/10
             </summary>
             {items.map((row) => (
               <div className="watch-row" key={row.network + row.address}>
@@ -533,8 +485,7 @@ export function AddressAlerts({
                   {row.network} · {row.address.slice(0, 10)}…{row.address.slice(-6)}
                 </button>
                 <label>
-                  {w('Minimum amount', 'Минимальная сумма', '最低金额')} (
-                  {row.asset || networkUnits[row.network].symbol})
+                  {w('Минимальная сумма')} ({row.asset || networkUnits[row.network].symbol})
                   <input
                     type="number"
                     min="0"
@@ -544,7 +495,7 @@ export function AddressAlerts({
                   />
                 </label>
                 <label>
-                  {w('Asset (empty = native)', 'Актив (пусто = основная монета)', '资产（空白=原生币）')}
+                  {w('Актив (пусто = основная монета)')}
                   <input
                     value={row.asset || ''}
                     maxLength={128}
@@ -552,19 +503,19 @@ export function AddressAlerts({
                   />
                 </label>
                 <label>
-                  {w('Direction', 'Направление', '方向')}
+                  {w('Направление')}
                   <select
                     value={row.direction || 'all'}
                     onChange={(e) => save(items.map((r) => (r === row ? { ...r, direction: e.target.value } : r)))}
                   >
-                    <option value="all">{w('All', 'Все', '全部')}</option>
-                    <option value="in">{w('Incoming', 'Входящие', '转入')}</option>
-                    <option value="out">{w('Outgoing', 'Исходящие', '转出')}</option>
+                    <option value="all">{w('Все')}</option>
+                    <option value="in">{w('Входящие')}</option>
+                    <option value="out">{w('Исходящие')}</option>
                   </select>
                 </label>
                 <button
                   className="icon-button"
-                  aria-label={w('Stop watching', 'Отключить', '停止监控')}
+                  aria-label={w('Отключить')}
                   onClick={() => save(items.filter((r) => r !== row))}
                 >
                   <X size={14} />
@@ -574,11 +525,9 @@ export function AddressAlerts({
           </details>
           {error && <p role="status">{error}</p>}
           <button className="link" onClick={() => setEvents((old) => old.map((e) => ({ ...e, read: true })))}>
-            {w('Mark all read', 'Прочитать все', '全部已读')}
+            {w('Прочитать все')}
           </button>
-          {!events.length && (
-            <div className="notification-empty">{w('No new events yet', 'Новых событий пока нет', '暂无新事件')}</div>
-          )}
+          {!events.length && <div className="notification-empty">{w('Новых событий пока нет')}</div>}
           {events.map((e) => (
             <button
               className={'notification-event ' + (!e.read ? 'unread' : '')}
@@ -590,10 +539,7 @@ export function AddressAlerts({
               }}
             >
               <strong>
-                {e.id.startsWith('aml:')
-                  ? w('AML labels changed', 'Изменились метки AML', 'AML 标签变化')
-                  : w('New transaction', 'Новая транзакция', '新交易')}{' '}
-                · {e.network}
+                {e.id.startsWith('aml:') ? w('Изменились метки AML') : w('Новая транзакция')} · {e.network}
               </strong>
               <span>
                 {e.hash.slice(0, 16)}… · {e.address.slice(0, 10)}…

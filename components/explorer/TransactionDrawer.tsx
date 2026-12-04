@@ -67,7 +67,7 @@ export default function TransactionDrawer({
       .then((result) => {
         if (!controller.signal.aborted) {
           const tx = result.data || result.transactions?.[0];
-          if (!tx) throw Error(w('No transaction data returned', 'Источник не вернул транзакцию', '数据源未返回交易'));
+          if (!tx) throw Error(w('Источник не вернул транзакцию'));
           setData(tx);
         }
       })
@@ -114,45 +114,37 @@ export default function TransactionDrawer({
         className="transaction-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={w('Transaction details', 'Детали транзакции', '交易详情')}
+        aria-label={w('Детали транзакции')}
         onClick={(e) => e.stopPropagation()}
       >
         <header>
           <div>
             <small>{network.charAt(0).toUpperCase() + network.slice(1)}</small>
-            <h2>{w('Transaction details', 'Детали транзакции', '交易详情')}</h2>
+            <h2>{w('Детали транзакции')}</h2>
           </div>
-          <button
-            className="icon-button"
-            onClick={onClose}
-            aria-label={w('Close details', 'Закрыть детали', '关闭详情')}
-          >
+          <button className="icon-button" onClick={onClose} aria-label={w('Закрыть детали')}>
             <X size={20} />
           </button>
         </header>
-        <button
-          className="drawer-hash"
-          title={w('Copy hash', 'Скопировать хеш', '复制哈希')}
-          onClick={() => onCopy(hash)}
-        >
+        <button className="drawer-hash" title={w('Скопировать хеш')} onClick={() => onCopy(hash)}>
           {hash}
         </button>
         {error ? (
           <div role="alert">
             <p>{error}</p>
             <button className="export-button" onClick={() => setRetry((v) => v + 1)}>
-              {w('Retry', 'Повторить', '重试')}
+              {w('Повторить')}
             </button>
           </div>
         ) : !data ? (
           <div className="drawer-loading" role="status">
             <RefreshCw className="spin" size={20} />
-            {w('Loading transaction from the network…', 'Загружаем транзакцию из сети…', '正在从网络加载交易…')}
+            {w('Загружаем транзакцию из сети…')}
           </div>
         ) : (
           <>
             <div className="drawer-amount">
-              <small>{w('Amount', 'Сумма', '金额')}</small>
+              <small>{w('Сумма')}</small>
               <strong>
                 {data.token_amount !== undefined
                   ? Number(data.token_amount).toLocaleString() + ' ' + data.token_symbol
@@ -165,7 +157,7 @@ export default function TransactionDrawer({
                     style: 'currency',
                     currency: 'USD',
                   })}{' '}
-                  · {w('current price', 'текущий курс', '当前价格')}
+                  · {w('текущий курс')}
                 </span>
               )}
             </div>
@@ -177,34 +169,28 @@ export default function TransactionDrawer({
             <dl>
               {[
                 [
-                  w('Date and time', 'Дата и время', '日期时间'),
+                  w('Дата и время'),
                   data.timestamp && Number.isFinite(Date.parse(data.timestamp))
                     ? new Date(data.timestamp).toLocaleString(undefined, { timeZoneName: 'short' })
                     : '—',
                 ],
                 [
-                  w('Status', 'Статус', '状态'),
+                  w('Статус'),
                   data.status === 'pending'
-                    ? w('Pending', 'Ожидает', '待确认')
+                    ? w('Ожидает')
                     : data.status === 'error'
-                      ? w('Failed', 'Ошибка', '失败')
+                      ? w('Ошибка')
                       : ['ok', 'SUCCESS', 'confirmed'].includes(data.status)
-                        ? w('Confirmed', 'Подтверждена', '已确认')
-                        : w('Unknown', 'Неизвестно', '未知'),
+                        ? w('Подтверждена')
+                        : w('Неизвестно'),
                 ],
-                [w('Block', 'Блок', '区块'), data.block_number ?? '—'],
+                [w('Блок'), data.block_number ?? '—'],
+                [w('Подтверждения'), data.confirmations ?? w('Источник не передал количество')],
                 [
-                  w('Confirmations', 'Подтверждения', '确认数'),
-                  data.confirmations ??
-                    w('Count not provided by source', 'Источник не передал количество', '数据源未提供数量'),
-                ],
-                [
-                  data.fee?.kind === 'execution'
-                    ? w('Execution fee', 'Комиссия исполнения', '执行费用')
-                    : w('Network fee', 'Комиссия сети', '网络手续费'),
+                  data.fee?.kind === 'execution' ? w('Комиссия исполнения') : w('Комиссия сети'),
                   data.fee?.value != null
                     ? amount(data.fee.value) + ' ' + unit.symbol
-                    : w('Not provided by source', 'Источник не передал комиссию', '数据源未提供费用'),
+                    : w('Источник не передал комиссию'),
                 ],
               ].map(([label, value]) => (
                 <div key={label}>
@@ -214,7 +200,7 @@ export default function TransactionDrawer({
               ))}
             </dl>
             <button className="export-button" onClick={() => setRetry((v) => v + 1)}>
-              {w('Refresh transaction', 'Обновить транзакцию', '刷新交易')}
+              {w('Обновить транзакцию')}
             </button>
           </>
         )}

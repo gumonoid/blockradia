@@ -79,7 +79,7 @@ export default function WalletGraph({
   onSnapshot?: (data: any) => void;
   scan: string;
 }) {
-  const { language, setLanguage } = useI18n();
+  useI18n();
   const w = useWords();
   const undoStack = useRef<any[]>([]),
     stateRef = useRef<any>(null),
@@ -88,13 +88,7 @@ export default function WalletGraph({
   const [undoCount, setUndoCount] = useState(0),
     [pinned, setPinned] = useState<string[]>(bundle.graphSnapshot?.pinned || []);
   const [graphFullscreen, setGraphFullscreen] = useState(false);
-  const fullscreenLabel = graphFullscreen
-    ? language === 'ru'
-      ? 'Выйти из полноэкранного режима'
-      : language === 'zh'
-        ? '退出全屏'
-        : 'Exit fullscreen'
-    : translate('Полный экран');
+  const fullscreenLabel = graphFullscreen ? translate('Выйти из полноэкранного режима') : translate('Полный экран');
   useEffect(() => {
     const changed = () => setGraphFullscreen(document.fullscreenElement === panel.current);
     const escape = (event: KeyboardEvent) => {
@@ -363,13 +357,7 @@ export default function WalletGraph({
     try {
       await downloadReportPDF('investigation', data, 'blockradia-graph-' + network + '.pdf');
     } catch {
-      setError(
-        w(
-          'Could not create PDF. Please retry.',
-          'Не удалось создать PDF. Повторите попытку.',
-          '无法创建 PDF，请重试。',
-        ),
-      );
+      setError(w('Не удалось создать PDF. Повторите попытку.'));
     }
   }
 
@@ -397,32 +385,30 @@ export default function WalletGraph({
                 (n.address + ' ' + label(n.address)).toLowerCase().includes(focusText.trim().toLowerCase()),
               );
               if (found && focusText.trim()) focusNode(found.id);
-              else setError(w('Node not found in this graph', 'Узел не найден в этом графе', '此图谱中未找到节点'));
+              else setError(w('Узел не найден в этом графе'));
             }}
           >
             <input
-              aria-label={w('Find graph node', 'Найти узел графа', '查找图谱节点')}
-              placeholder={w('Find address or label', 'Адрес или метка', '地址或标签')}
+              aria-label={w('Найти узел графа')}
+              placeholder={w('Адрес или метка')}
               value={focusText}
               onChange={(e) => setFocusText(e.target.value)}
             />
-            <button aria-label={w('Find node', 'Найти узел', '查找节点')}>
+            <button aria-label={w('Найти узел')}>
               <Search size={14} />
             </button>
           </form>
           <button disabled={!undoCount} onClick={undoExpansion}>
-            {w('Undo expansion', 'Отменить раскрытие', '撤销展开')}
+            {w('Отменить раскрытие')}
           </button>
-          <button onClick={() => focusNode(canonical)}>{w('Root wallet', 'Исходный кошелёк', '根钱包')}</button>
+          <button onClick={() => focusNode(canonical)}>{w('Исходный кошелёк')}</button>
           <button
             aria-pressed={pinned.includes(selected)}
             onClick={() =>
               setPinned((old) => (old.includes(selected) ? old.filter((id) => id !== selected) : [...old, selected]))
             }
           >
-            {pinned.includes(selected)
-              ? w('Unpin node', 'Открепить узел', '取消固定')
-              : w('Pin node', 'Закрепить узел', '固定节点')}
+            {pinned.includes(selected) ? w('Открепить узел') : w('Закрепить узел')}
           </button>
           <select
             aria-label={translate('Тип переводов графа')}
@@ -433,7 +419,7 @@ export default function WalletGraph({
             <option value="native">{translate('Нативная монета')}</option>
             <option value="token">{translate('Токены')}</option>
           </select>
-          <button onClick={download} title={w('Export graph PDF', 'Экспорт графа PDF', '导出图谱 PDF')}>
+          <button onClick={download} title={w('Экспорт графа PDF')}>
             <Download size={16} />
           </button>
           <button
@@ -694,7 +680,7 @@ export default function WalletGraph({
         <aside className="graph-inspector">
           {edge ? (
             <>
-              <span className="graph-eyebrow">{w('Link and transfers', 'Связь и переводы', '关联与转账')}</span>
+              <span className="graph-eyebrow">{w('Связь и переводы')}</span>
               <h3>
                 {label(nodes[edge.from].address)} <ArrowUpRight size={15} />
               </h3>
@@ -713,7 +699,7 @@ export default function WalletGraph({
             </>
           ) : current ? (
             <>
-              <span className="graph-eyebrow">{w('Selected wallet', 'Выбранный кошелёк', '已选钱包')}</span>
+              <span className="graph-eyebrow">{w('Выбранный кошелёк')}</span>
               <div className="inspector-wallet">
                 <Wallet size={24} />
               </div>
@@ -740,15 +726,11 @@ export default function WalletGraph({
                 <Copy size={12} />
                 {translate('Скопировать адрес')}
               </button>
-              <div
-                className="graph-direction"
-                role="group"
-                aria-label={w('Transfer direction', 'Направление переводов', '转账方向')}
-              >
+              <div className="graph-direction" role="group" aria-label={w('Направление переводов')}>
                 {[
-                  ['all', w('All', 'Все', '全部')],
-                  ['in', w('Incoming', 'Входящие', '转入')],
-                  ['out', w('Outgoing', 'Исходящие', '转出')],
+                  ['all', w('Все')],
+                  ['in', w('Входящие')],
+                  ['out', w('Исходящие')],
                 ].map(([id, label]) => (
                   <button key={id} aria-pressed={direction === id} onClick={() => setDirection(id)}>
                     {label}

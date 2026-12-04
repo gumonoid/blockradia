@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minimize, Maximize } from 'lucide-react';
-import { useI18n } from '../../lib/i18n';
+import { useI18n, t as translate } from '../../lib/i18n';
 type WindowControls = {
   toggleFullscreen: () => void;
   exitFullscreen: () => void;
@@ -9,7 +9,7 @@ type WindowControls = {
 export default function FullscreenExit() {
   const [active, setActive] = useState(false);
   const [available, setAvailable] = useState(false);
-  const { language } = useI18n();
+  useI18n();
   const controls = () => (window as Window & { blockradiaWindow?: WindowControls }).blockradiaWindow;
   useEffect(() => {
     setAvailable(!!controls());
@@ -26,17 +26,7 @@ export default function FullscreenExit() {
     document.addEventListener('keydown', escape, true);
     return () => document.removeEventListener('keydown', escape, true);
   }, [active]);
-  const label = active
-    ? language === 'ru'
-      ? 'Выйти из полноэкранного режима'
-      : language === 'zh'
-        ? '退出全屏'
-        : 'Exit fullscreen'
-    : language === 'ru'
-      ? 'Полный экран'
-      : language === 'zh'
-        ? '全屏'
-        : 'Fullscreen';
+  const label = active ? translate('Выйти из полноэкранного режима') : translate('Полный экран');
   const Icon = active ? Minimize : Maximize;
   return available ? (
     <button

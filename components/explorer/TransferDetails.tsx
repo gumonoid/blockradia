@@ -24,7 +24,7 @@ export default function TransferDetails({
   network: string;
   wallet?: string;
 }) {
-  const { language } = useI18n();
+  useI18n();
   const [limit, setLimit] = useState(20);
   useEffect(() => setLimit(20), [wallet]);
   const list = [...items].sort((a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0));
@@ -77,7 +77,7 @@ export default function TransferDetails({
                   </strong>
                   {item.kind === 'token' && (
                     <small title={item.asset}>
-                      {language === 'ru' ? 'Токен' : language === 'zh' ? '代币' : 'Token'}
+                      {t('Токен')}
                       {item.asset && item.asset !== 'token' && item.asset !== 'native'
                         ? ' · ' +
                           (item.asset.length > 24 ? item.asset.slice(0, 12) + '…' + item.asset.slice(-8) : item.asset)

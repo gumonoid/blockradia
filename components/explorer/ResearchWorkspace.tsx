@@ -54,9 +54,7 @@ export default function ResearchWorkspace({
         investigationStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(data).slice(-30))));
       }
     } catch {
-      setError(
-        w('Could not save the comparison baseline.', 'Не удалось сохранить исходную проверку.', '无法保存基线。'),
-      );
+      setError(w('Не удалось сохранить исходную проверку.'));
     }
   }, [bundle, network, address]);
   useEffect(() => {
@@ -66,16 +64,10 @@ export default function ResearchWorkspace({
   async function updateAML(force = false) {
     try {
       await refreshAML(() => fetchExplorer('/api/explorer?action=aml'), force);
-      setAMLState(w('Sources checked', 'Источники проверены', '已检查来源'));
+      setAMLState(w('Источники проверены'));
       window.dispatchEvent(new Event('blockradia-aml-updated'));
     } catch {
-      setAMLState(
-        w(
-          'Update failed; source dates remain visible in AML.',
-          'Обновление не удалось; проверьте даты источников в AML.',
-          '更新失败，请查看来源日期。',
-        ),
-      );
+      setAMLState(w('Обновление не удалось; проверьте даты источников в AML.'));
     }
   }
   useEffect(() => {
@@ -88,7 +80,7 @@ export default function ResearchWorkspace({
       investigationStorage.setItem('blockradia-portfolio', JSON.stringify(next));
       setWallets(next);
     } catch {
-      setError(w('Storage unavailable', 'Хранилище недоступно', '存储不可用'));
+      setError(w('Хранилище недоступно'));
     }
   }
   async function loadPortfolio() {
@@ -110,7 +102,7 @@ export default function ResearchWorkspace({
           );
         } catch {
           if (controller.signal.aborted) return;
-          result.push({ ...wallet, error: w('Balance unavailable', 'Баланс недоступен', '余额不可用') });
+          result.push({ ...wallet, error: w('Баланс недоступен') });
         }
       }
       setPortfolio(result);
@@ -129,43 +121,36 @@ export default function ResearchWorkspace({
       );
       setComparison(compareWallets(network, address, other.trim(), bundle, data));
     } catch {
-      setError(
-        w(
-          'Comparison unavailable. Check the address and retry.',
-          'Сравнение недоступно. Проверьте адрес и повторите.',
-          '比较不可用，请检查地址后重试。',
-        ),
-      );
+      setError(w('Сравнение недоступно. Проверьте адрес и повторите.'));
     } finally {
       setBusy(false);
     }
   }
   return (
     <section className="research-panel">
-      <h2>{w('Research workspace', 'Рабочее пространство исследования', '研究工作区')}</h2>
+      <h2>{w('Рабочее пространство исследования')}</h2>
       <p>
-        {w('Coverage', 'Покрытие', '覆盖范围')}: {info.rows} {w('transactions', 'операций', '交易')} ·{' '}
-        {info.from || '—'} — {info.to || '—'} · {info.source} ·{' '}
-        {info.partial ? w('Partial', 'Неполное', '不完整') : w('Loaded sample', 'Загруженная выборка', '已加载样本')}
+        {w('Покрытие')}: {info.rows} {w('операций')} · {info.from || '—'} — {info.to || '—'} · {info.source} ·{' '}
+        {info.partial ? w('Неполное') : w('Загруженная выборка')}
       </p>
       <p>
         {change?.baseline
-          ? w('First check establishes a baseline.', 'Первая проверка создаёт исходный снимок.', '首次检查建立基线。')
+          ? w('Первая проверка создаёт исходный снимок.')
           : change
-            ? w('Since previous check', 'С прошлой проверки', '与上次检查相比') +
+            ? w('С прошлой проверки') +
               ': ' +
               change.newHashes.length +
               ' ' +
-              w('new transactions', 'новых операций', '新交易') +
+              w('новых операций') +
               ' · ' +
-              w('Attribution changed', 'Изменились метки', '标签变化') +
+              w('Изменились метки') +
               ': ' +
               String(change.labelsChanged)
             : ''}
       </p>
       {change?.newHashes?.length > 0 && (
         <details>
-          <summary>{w('New transaction hashes', 'Хеши новых операций', '新交易哈希')}</summary>
+          <summary>{w('Хеши новых операций')}</summary>
           {change.newHashes.map((hash: string) => (
             <p key={hash}>
               <code>{hash}</code>
@@ -173,34 +158,23 @@ export default function ResearchWorkspace({
           ))}
         </details>
       )}
-      <button onClick={() => updateAML(true)}>
-        {w('Refresh AML sources', 'Обновить AML-источники', '更新 AML 来源')}
-      </button>
+      <button onClick={() => updateAML(true)}>{w('Обновить AML-источники')}</button>
       <span role="status"> {amlState}</span>
       <details>
-        <summary>{w('Compare wallets', 'Сравнить кошельки', '比较钱包')}</summary>
+        <summary>{w('Сравнить кошельки')}</summary>
         <label>
-          {w('Second address in this network', 'Второй адрес в этой сети', '此网络中的第二个地址')}
+          {w('Второй адрес в этой сети')}
           <input value={other} maxLength={128} onChange={(e) => setOther(e.target.value)} />
         </label>
         <button disabled={busy} onClick={compare}>
-          {w('Compare', 'Сравнить', '比较')}
+          {w('Сравнить')}
         </button>
         {comparison && (
           <div>
             <p>
-              {w('Direct transfers', 'Прямые переводы', '直接转账')}: {comparison.direct.length} ·{' '}
-              {w('Common counterparties', 'Общие контрагенты', '共同交易对手')}: {comparison.common.length}
+              {w('Прямые переводы')}: {comparison.direct.length} · {w('Общие контрагенты')}: {comparison.common.length}
             </p>
-            {comparison.coverage.some((c: any) => c.partial) && (
-              <p>
-                {w(
-                  'Comparison uses incomplete history.',
-                  'Сравнение использует неполную историю.',
-                  '比较基于不完整历史。',
-                )}
-              </p>
-            )}
+            {comparison.coverage.some((c: any) => c.partial) && <p>{w('Сравнение использует неполную историю.')}</p>}
             {comparison.common.map((a: string) => (
               <button key={a} onClick={() => onOpen(a)}>
                 <code>{a}</code>
@@ -216,32 +190,28 @@ export default function ResearchWorkspace({
       </details>
       <details>
         <summary>
-          {w('Multichain portfolio', 'Портфель по сетям', '多链投资组合')} · {wallets.length}/20
+          {w('Портфель по сетям')} · {wallets.length}/20
         </summary>
         <button
           disabled={wallets.length >= 20 || wallets.some((r) => r.network === network && r.address === address)}
           onClick={() => saveWallets([...wallets, { network, address }])}
         >
-          {w('Add this wallet', 'Добавить кошелёк', '添加此钱包')}
+          {w('Добавить кошелёк')}
         </button>
         <button disabled={busy || !wallets.length} onClick={loadPortfolio}>
-          {busy ? w('Loading…', 'Загрузка…', '加载中…') : w('Refresh balances', 'Обновить балансы', '更新余额')}
+          {busy ? w('Загрузка…') : w('Обновить балансы')}
         </button>
         {wallets.map((r) => (
           <div className="research-row" key={r.network + r.address}>
             <code>
               {r.network} · {r.address}
             </code>
-            <button onClick={() => saveWallets(wallets.filter((x) => x !== r))}>
-              {w('Remove', 'Удалить', '删除')}
-            </button>
+            <button onClick={() => saveWallets(wallets.filter((x) => x !== r))}>{w('Удалить')}</button>
           </div>
         ))}
         <p>
-          {w('Known USD total', 'Известная сумма USD', '已知 USD 总值')}: $
-          {portfolio.reduce((s, r) => s + (r.knownUSD || 0), 0).toFixed(2)} ·{' '}
-          {w('Unpriced assets', 'Активы без оценки', '未定价资产')}:{' '}
-          {portfolio.reduce((s, r) => s + (r.unpriced || 0), 0)}
+          {w('Известная сумма USD')}: ${portfolio.reduce((s, r) => s + (r.knownUSD || 0), 0).toFixed(2)} ·{' '}
+          {w('Активы без оценки')}: {portfolio.reduce((s, r) => s + (r.unpriced || 0), 0)}
         </p>
         {portfolio.map((r, i) => (
           <div key={i}>

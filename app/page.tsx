@@ -6,7 +6,7 @@ import './globals.css';
 import { version } from '../package.json';
 import { csvCell } from '../lib/csv';
 import './workspace.css';
-import { useI18n, t as translate, getLocale } from '../lib/i18n';
+import { useI18n, t as translate, tf, getLocale } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -97,7 +97,6 @@ export default function Home() {
   const refreshBusy = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const { language } = useI18n();
-  const words = (en: string, ru: string, zh: string) => (language === 'ru' ? ru : language === 'zh' ? zh : en);
   const [network, setNetwork] = useState('bitcoin'),
     [view, setView] = useState('Обзор'),
     [loading, setLoading] = useState(true),
@@ -321,13 +320,7 @@ export default function Home() {
     const start = tableFilters.from ? new Date(tableFilters.from + 'T00:00:00').getTime() : 0,
       end = tableFilters.to ? Math.min(Date.now(), new Date(tableFilters.to + 'T23:59:59.999').getTime()) : Date.now();
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
-      setDateError(
-        language === 'ru'
-          ? 'Проверьте диапазон дат.'
-          : language === 'zh'
-            ? '请检查日期范围。'
-            : 'Check the date range.',
-      );
+      setDateError(translate('Проверьте диапазон дат.'));
       return;
     }
     const controller = new AbortController();
@@ -874,11 +867,7 @@ export default function Home() {
           <span className="brand-mark">
             <Layers size={20} />
           </span>
-          {privateInvestigation && (
-            <small className="private-badge">
-              {language === 'ru' ? 'Приватно' : language === 'zh' ? '隐私' : 'Private'}
-            </small>
-          )}
+          {privateInvestigation && <small className="private-badge">{translate('Приватно')}</small>}
         </a>
         <nav className="rail-nav">
           {navItems.map(([Icon, label]) => (
@@ -926,8 +915,8 @@ export default function Home() {
               className="icon-button search-back"
               disabled={!canGoBack}
               onClick={goBack}
-              aria-label={language === 'ru' ? 'Назад' : language === 'zh' ? '返回' : 'Back'}
-              title={language === 'ru' ? 'Назад' : language === 'zh' ? '返回' : 'Back'}
+              aria-label={translate('Назад')}
+              title={translate('Назад')}
             >
               <ChevronLeft size={18} />
             </button>
@@ -1004,19 +993,17 @@ export default function Home() {
                   <ChevronRight size={12} />
                   {translate(view)}
                 </div>
-                <h1>{view === 'Обзор' ? chain.name + ' ' + words('mainnet', 'mainnet', '主网') : translate(view)}</h1>
+                <h1>{view === 'Обзор' ? chain.name + ' ' + translate('mainnet') : translate(view)}</h1>
                 <p>
                   {view === 'Обзор'
-                    ? words(
-                        `Latest transactions, blocks and ${chain.symbol} price from public sources`,
-                        `Последние транзакции, блоки и цена ${chain.symbol} из публичных источников`,
-                        `来自公开来源的最新交易、区块和 ${chain.symbol} 价格`,
-                      )
-                    : words(`${chain.name} mainnet`, `${chain.name}, основная сеть`, `${chain.name} 主网`)}
+                    ? tf('Последние транзакции, блоки и цена {symbol} из публичных источников', {
+                        symbol: chain.symbol,
+                      })
+                    : tf('{name}, основная сеть', { name: chain.name })}
                 </p>
               </div>
               <div className="search-hint">
-                <span>{words('Example', 'Пример', '示例')}</span>
+                <span>{translate('Пример')}</span>
                 <button
                   className="link"
                   onClick={() => {
@@ -1029,11 +1016,7 @@ export default function Home() {
                 </button>
                 <span className="hint-right">
                   <ShieldCheck size={14} />
-                  {words(
-                    'Read-only, no wallet connection',
-                    'Только чтение, кошелёк не подключается',
-                    '只读，无需连接钱包',
-                  )}
+                  {translate('Только чтение, кошелёк не подключается')}
                 </span>
               </div>
             </div>
@@ -1501,12 +1484,11 @@ export default function Home() {
                   <div className="table-actions">
                     <div className="transaction-freshness">
                       <small>
-                        {words('Checked', 'Проверено', '检查时间')} <TransactionTime value={tableSource?.fetched_at} />
+                        {translate('Проверено')} <TransactionTime value={tableSource?.fetched_at} />
                       </small>
                       {view !== 'Блоки' && (
                         <small>
-                          {words('Latest in sample', 'Последняя в выборке', '样本中最新交易')}{' '}
-                          <TransactionTime value={latestTransactionTime} />
+                          {translate('Последняя в выборке')} <TransactionTime value={latestTransactionTime} />
                         </small>
                       )}
                     </div>
@@ -1544,50 +1526,31 @@ export default function Home() {
                   <p className="table-coverage" role="status">
                     {tableSource.source_name && <strong>{tableSource.source_name} · </strong>}
                     {tableSource.history_loading
-                      ? words('Loading history', 'Загрузка истории', '正在加载历史记录')
+                      ? translate('Загрузка истории')
                       : tableSource.partial_history || tableSource.history_error
-                        ? words(
-                            'Partial data. Some operations may be missing.',
-                            'Данные неполные. Часть операций могла не загрузиться.',
-                            '数据不完整，部分交易可能缺失。',
-                          )
-                        : words(
-                            'Sample of up to 100 transactions',
-                            'Выборка до 100 транзакций',
-                            '最多 100 笔交易的样本',
-                          )}
+                        ? translate('Данные неполные. Часть операций могла не загрузиться.')
+                        : translate('Выборка до 100 транзакций')}
                   </p>
                 )}
                 <div className="table-scroll">
                   {dateRequested && (
                     <div className="sample-filter-warning" role="status">
                       {dateLoading
-                        ? language === 'ru'
-                          ? 'Загружаем до 100 транзакций за выбранные даты из блокчейна…'
-                          : language === 'zh'
-                            ? '正在从区块链加载所选日期最多100笔交易…'
-                            : 'Loading up to 100 transactions for the selected dates from the blockchain…'
-                        : dateError ||
-                          (language === 'ru'
-                            ? 'Архив за выбранный период · '
-                            : language === 'zh'
-                              ? '所选时段历史 · '
-                              : 'Selected date history · ') + (dated?.source_name || '')}
+                        ? translate('Загружаем до 100 транзакций за выбранные даты из блокчейна…')
+                        : dateError || translate('Архив за выбранный период · ') + (dated?.source_name || '')}
                       {dateLoading && (
                         <button
                           className="export-button"
                           onClick={() => changeTableFilters({ ...tableFilters, from: '', to: '' })}
                         >
-                          {language === 'ru' ? 'Отменить загрузку' : language === 'zh' ? '取消加载' : 'Cancel loading'}
+                          {translate('Отменить загрузку')}
                         </button>
                       )}
                       {dated?.partial_history && (
                         <p>
-                          {language === 'ru'
-                            ? 'Источник ограничил архивную выборку. Часть операций или деталей могла не загрузиться.'
-                            : language === 'zh'
-                              ? '已达到历史扫描限制，样本可能不完整。'
-                              : 'The source limited this archive sample. Some operations or details may be missing.'}
+                          {translate(
+                            'Источник ограничил архивную выборку. Часть операций или деталей могла не загрузиться.',
+                          )}
                         </p>
                       )}
                     </div>
@@ -1715,11 +1678,9 @@ export default function Home() {
                             {dateError
                               ? dateError
                               : dateRequested
-                                ? language === 'ru'
-                                  ? 'В выбранном периоде источник не вернул операций. Измените даты или повторите запрос.'
-                                  : language === 'zh'
-                                    ? '所选时段没有返回交易，请更改日期或重试。'
-                                    : 'No operations were returned for this period. Change the dates or retry.'
+                                ? translate(
+                                    'В выбранном периоде источник не вернул операций. Измените даты или повторите запрос.',
+                                  )
                                 : result?.history_error
                                   ? translate('История не получена. Повторите загрузку.')
                                   : network === 'solana'
@@ -1731,11 +1692,11 @@ export default function Home() {
                               void refreshVisibleTransactions();
                             }}
                           >
-                            {language === 'ru' ? 'Повторить запрос' : language === 'zh' ? '重试' : 'Retry request'}
+                            {translate('Повторить запрос')}
                           </button>
                           {dateRequested && (
                             <button onClick={() => changeTableFilters({ ...tableFilters, from: '', to: '' })}>
-                              {language === 'ru' ? 'Сбросить даты' : language === 'zh' ? '重置日期' : 'Reset dates'}
+                              {translate('Сбросить даты')}
                             </button>
                           )}
                           <button
@@ -1753,16 +1714,14 @@ export default function Home() {
                   )}
                   {!!txs.length && !visibleTransactions.length && view !== 'Блоки' && (
                     <div className="empty">
-                      {language === 'ru'
-                        ? 'В загруженной выборке нет операций по выбранным фильтрам. Измените или сбросьте фильтры.'
-                        : language === 'zh'
-                          ? '已加载样本中没有符合筛选条件的交易，请更改或重置筛选。'
-                          : 'No loaded transactions match these filters. Change or reset the filters.'}
+                      {translate(
+                        'В загруженной выборке нет операций по выбранным фильтрам. Измените или сбросьте фильтры.',
+                      )}
                       <button
                         className="export-button"
                         onClick={() => changeTableFilters({ ...defaultFilters, hidden: tableFilters.hidden })}
                       >
-                        {language === 'ru' ? 'Сбросить фильтры' : language === 'zh' ? '重置筛选' : 'Reset filters'}
+                        {translate('Сбросить фильтры')}
                       </button>
                     </div>
                   )}

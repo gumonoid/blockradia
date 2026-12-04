@@ -2,7 +2,7 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { fetchExplorer } from '../../lib/explorer-client';
 import { downloadReportPDF } from '../../lib/pdf-download';
-import { useI18n } from '../../lib/i18n';
+import { t, tf, useI18n } from '../../lib/i18n';
 import ExchangeBadge from './ExchangeBadge';
 import {
   buildAMLReview,
@@ -34,7 +34,7 @@ export default function AMLPanel({
   onVisit: (address: string) => void;
 }) {
   const { language } = useI18n();
-  const w = (en: string, ru: string, zh: string) => (language === 'ru' ? ru : language === 'zh' ? zh : en);
+  const w = t;
   const [amlVersion, setAMLVersion] = useState(0);
   useEffect(() => {
     const update = () => setAMLVersion((v) => v + 1);
@@ -134,7 +134,7 @@ export default function AMLPanel({
           dateStyle: 'medium',
           timeStyle: 'short',
         }).format(new Date(value))
-      : w('Not checked', 'Не проверено', '未检查');
+      : w('Не проверено');
   const [exporting, setExporting] = useState(false),
     [exportError, setExportError] = useState('');
   const signals = review.signals.map((p) => ({ address: p.address, signals: p.items }));
@@ -156,13 +156,7 @@ export default function AMLPanel({
       };
       await downloadReportPDF('aml', data, 'blockradia-aml-' + network + '.pdf');
     } catch {
-      setExportError(
-        w(
-          'Could not create PDF. Please retry.',
-          'Не удалось создать PDF. Повторите попытку.',
-          '无法创建 PDF，请重试。',
-        ),
-      );
+      setExportError(w('Не удалось создать PDF. Повторите попытку.'));
     } finally {
       setExporting(false);
     }
@@ -170,19 +164,19 @@ export default function AMLPanel({
   const sev = (s: string) =>
     (
       ({
-        critical: w('Critical', 'Критический', '严重'),
-        high: w('High', 'Высокий', '高'),
-        medium: w('Medium', 'Средний', '中'),
-        low: w('Low', 'Низкий', '低'),
+        critical: w('Критический'),
+        high: w('Высокий'),
+        medium: w('Средний'),
+        low: w('Низкий'),
       }) as Record<string, string>
     )[s] || s;
   const subject = (s: string) =>
     (
       ({
-        address: w('This address', 'Этот адрес', '此地址'),
-        counterparty: w('Counterparty', 'Контрагент', '交易对手'),
-        second_hop: w('Second hop', 'Второй шаг', '二跳'),
-        exposure: w('Exposure', 'Экспозиция', '敞口'),
+        address: w('Этот адрес'),
+        counterparty: w('Контрагент'),
+        second_hop: w('Второй шаг'),
+        exposure: w('Экспозиция'),
       }) as Record<string, string>
     )[s] || s;
   const flagFor = (a: string) => risk.signals.filter((s) => s.address === a && s.subject === 'counterparty');
@@ -193,16 +187,8 @@ export default function AMLPanel({
       report.sanctions.fresh ? true : false,
       'OFAC SDN',
       report.sanctions.fresh
-        ? w(
-            `Fresh · ${report.sanctions.coveredRecords} addresses for this network`,
-            `Актуален · ${report.sanctions.coveredRecords} адресов для этой сети`,
-            `最新 · 此网络 ${report.sanctions.coveredRecords} 个地址`,
-          )
-        : w(
-            `Snapshot ${report.sanctions.ageHours ?? '?'} h old — new designations may be missing`,
-            `Списку ${report.sanctions.ageHours ?? '?'} ч — новые записи могут отсутствовать`,
-            `快照已 ${report.sanctions.ageHours ?? '?'} 小时 — 可能缺少新指定`,
-          ),
+        ? tf('Актуален · {count} адресов для этой сети', { count: report.sanctions.coveredRecords })
+        : tf('Списку {hours} ч — новые записи могут отсутствовать', { hours: report.sanctions.ageHours ?? '?' }),
     ],
     [
       scanners
@@ -212,40 +198,36 @@ export default function AMLPanel({
         : scanLoading
           ? null
           : false,
-      w('Live scanners · this address', 'Онлайн-сканеры · этот адрес', '在线扫描 · 此地址'),
+      w('Онлайн-сканеры · этот адрес'),
       scanners
         ? scanners.sources.map((s) => s.name + ': ' + scannerStatus(s, language)).join(' · ')
         : scanLoading
-          ? w('Checking…', 'Проверяем…', '检查中…')
-          : w('Unavailable', 'Недоступны', '不可用'),
+          ? w('Проверяем…')
+          : w('Недоступны'),
     ],
     [
       !review.historyIncomplete,
-      w('Transfer history', 'История переводов', '转账历史'),
-      `${report.transferCount} ${w('transfers', 'переводов', '笔转账')}${report.multiInputTransfers ? ` · ${report.multiInputTransfers} multi-input` : ''}${bundle.history_loading ? ' · ' + w('loading', 'загружается', '加载中') : ''}`,
+      w('История переводов'),
+      `${report.transferCount} ${w('переводов')}${report.multiInputTransfers ? ` · ${report.multiInputTransfers} multi-input` : ''}${bundle.history_loading ? ' · ' + w('загружается') : ''}`,
     ],
-    [
-      true,
-      w('Counterparties vs. lists', 'Контрагенты по спискам', '交易对手对照名单'),
-      `${report.counterparties.length}`,
-    ],
+    [true, w('Контрагенты по спискам'), `${report.counterparties.length}`],
     [
       deep?.running ? null : deep ? scannedPeers === deep.peers.length : false,
-      w('Counterparty scanners', 'Сканеры контрагентов', '交易对手扫描'),
-      deep ? `${scannedPeers}/${deep.peers.length}` : w('Waiting for history', 'Ждём историю', '等待历史'),
+      w('Сканеры контрагентов'),
+      deep ? `${scannedPeers}/${deep.peers.length}` : w('Ждём историю'),
     ],
     [
       deep?.running ? null : deep ? hopsOk === deep.secondHop.length : false,
-      w('Second hop', 'Второй шаг', '二跳'),
+      w('Второй шаг'),
       deep
-        ? `${hopsOk}/${deep.secondHop.length} ${w('histories', 'историй', '历史')} · ${deep.secondHop.reduce((n, h) => n + h.counterparties, 0)} ${w('addresses', 'адресов', '地址')}`
+        ? `${hopsOk}/${deep.secondHop.length} ${w('историй')} · ${deep.secondHop.reduce((n, h) => n + h.counterparties, 0)} ${w('адресов')}`
         : '—',
     ],
     ...(['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'].includes(network)
       ? [
           [
             !review.additionalStale,
-            w('Address lists', 'Списки адресов', '地址名单'),
+            w('Списки адресов'),
             review.additionalSources.map((s) => s.name + ' (' + s.recordCount + ')').join(' · '),
           ] as [boolean | null, string, string],
         ]
@@ -255,14 +237,8 @@ export default function AMLPanel({
     <section className="result-card aml-panel">
       <div className="section-heading">
         <div>
-          <h2>{w('AML screening', 'AML-проверка', 'AML 筛查')}</h2>
-          <p>
-            {w(
-              'Sanctions, live scanners, counterparties, second hop and value exposure',
-              'Санкции, онлайн-сканеры, контрагенты, второй шаг и экспозиция по суммам',
-              '制裁、在线扫描、交易对手、二跳和价值敞口',
-            )}
-          </p>
+          <h2>{w('AML-проверка')}</h2>
+          <p>{w('Санкции, онлайн-сканеры, контрагенты, второй шаг и экспозиция по суммам')}</p>
         </div>
         <div className="aml-actions">
           <button
@@ -272,12 +248,10 @@ export default function AMLPanel({
               setDeepRun((v) => v + 1);
             }}
           >
-            {deep?.running || scanLoading
-              ? w('Checking…', 'Проверяем…', '检查中…')
-              : w('Re-run checks', 'Перепроверить', '重新检查')}
+            {deep?.running || scanLoading ? w('Проверяем…') : w('Перепроверить')}
           </button>
           <button disabled={exporting} onClick={download}>
-            {exporting ? w('Creating PDF…', 'Создаём PDF…', '正在生成 PDF…') : w('PDF report', 'Отчёт PDF', 'PDF 报告')}
+            {exporting ? w('Создаём PDF…') : w('Отчёт PDF')}
           </button>
         </div>
       </div>
@@ -294,15 +268,15 @@ export default function AMLPanel({
         </div>
         <p>{explanation[0]}</p>
         <small>
-          {w('Checked', 'Проверено', '检查时间')}: {date(report.generatedAt)}
-          {deep?.running ? ' · ' + w('deep check in progress', 'идёт углублённая проверка', '深度检查进行中') : ''}
+          {w('Проверено')}: {date(report.generatedAt)}
+          {deep?.running ? ' · ' + w('идёт углублённая проверка') : ''}
         </small>
       </div>
 
       {risk.signals.length > 0 && (
         <div className="aml-block">
           <h3>
-            {w('Findings', 'Найденные признаки', '发现')} <span>{risk.signals.length}</span>
+            {w('Найденные признаки')} <span>{risk.signals.length}</span>
           </h3>
           <ul className="aml-signals">
             {risk.signals.slice(0, 40).map((s, i) => (
@@ -334,7 +308,7 @@ export default function AMLPanel({
                   )}
                   {s.via && (
                     <small>
-                      {w('via', 'через', '经由')} <code>{s.via}</code>
+                      {w('через')} <code>{s.via}</code>
                     </small>
                   )}
                 </div>
@@ -346,23 +320,17 @@ export default function AMLPanel({
 
       {risk.exposure.length > 0 && (
         <div className="aml-block">
-          <h3>
-            {w(
-              'Value exposure in the loaded sample',
-              'Экспозиция по суммам в загруженной выборке',
-              '已加载样本中的价值敞口',
-            )}
-          </h3>
+          <h3>{w('Экспозиция по суммам в загруженной выборке')}</h3>
           <div className="table-scroll">
             <table className="aml-exposure">
               <thead>
                 <tr>
-                  <th>{w('Asset', 'Актив', '资产')}</th>
-                  <th>{w('Received', 'Получено', '收到')}</th>
-                  <th>{w('From high-risk', 'От рискованных', '来自高风险')}</th>
-                  <th>{w('From sanctioned', 'От санкционных', '来自受制裁')}</th>
-                  <th>{w('Sent', 'Отправлено', '发送')}</th>
-                  <th>{w('To high-risk', 'Рискованным', '发往高风险')}</th>
+                  <th>{w('Актив')}</th>
+                  <th>{w('Получено')}</th>
+                  <th>{w('От рискованных')}</th>
+                  <th>{w('От санкционных')}</th>
+                  <th>{w('Отправлено')}</th>
+                  <th>{w('Рискованным')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -387,16 +355,14 @@ export default function AMLPanel({
           </div>
           <p className="aml-note">
             {w(
-              'Shares are by value per asset, direct counterparties only. Different assets are never added together.',
               'Доли считаются по сумме отдельно для каждого актива, только прямые контрагенты. Разные активы не суммируются.',
-              '按每种资产的价值计算比例，仅限直接交易对手。不同资产不会相加。',
             )}
           </p>
         </div>
       )}
 
       <div className="aml-block">
-        <h3>{w('Coverage', 'Покрытие проверки', '覆盖范围')}</h3>
+        <h3>{w('Покрытие проверки')}</h3>
         <ul className="aml-coverage">
           {checks.map(([ok, label, detail]) => (
             <li key={label} className={ok === null ? 'pending' : ok ? 'ok' : 'gap'}>
@@ -411,7 +377,7 @@ export default function AMLPanel({
         {risk.gaps.length > 0 && (
           <details>
             <summary>
-              {w('Limitations of this result', 'Ограничения этого результата', '此结果的限制')} ({risk.gaps.length})
+              {w('Ограничения этого результата')} ({risk.gaps.length})
             </summary>
             {risk.gaps.map((g) => (
               <p key={g.code}>
@@ -421,22 +387,12 @@ export default function AMLPanel({
             ))}
           </details>
         )}
-        {scanFailed && (
-          <p role="alert">
-            {w(
-              'Scanner results could not be loaded. This check is incomplete.',
-              'Не удалось загрузить результаты сканеров. Проверка неполная.',
-              '无法加载扫描结果。检查不完整。',
-            )}
-          </p>
-        )}
+        {scanFailed && <p role="alert">{w('Не удалось загрузить результаты сканеров. Проверка неполная.')}</p>}
       </div>
 
       {scanners && (
         <details className="aml-block">
-          <summary>
-            {w('Live scanner evidence · this address', 'Данные онлайн-сканеров · этот адрес', '在线扫描证据 · 此地址')}
-          </summary>
+          <summary>{w('Данные онлайн-сканеров · этот адрес')}</summary>
           <div className="aml-source-grid">
             {scanners.sources.map((source) => (
               <article className="aml-source-card" key={source.id}>
@@ -452,12 +408,8 @@ export default function AMLPanel({
                 <small>{date(source.checkedAt)}</small>
                 {source.findings.map((finding, i) => (
                   <p key={i}>
-                    <strong>
-                      {finding.kind === 'risk'
-                        ? w('Risk flag', 'Метка риска', '风险标记')
-                        : w('Public label', 'Публичная метка', '公开标签')}
-                    </strong>
-                    : {scannerFindingLabel(finding, language)}
+                    <strong>{finding.kind === 'risk' ? w('Метка риска') : w('Публичная метка')}</strong>:{' '}
+                    {scannerFindingLabel(finding, language)}
                     {finding.attribution ? ' · ' + finding.attribution : ''}
                   </p>
                 ))}
@@ -469,7 +421,7 @@ export default function AMLPanel({
 
       <details className="aml-block">
         <summary>
-          {w('Counterparties', 'Контрагенты', '交易对手')} ({report.counterparties.length})
+          {w('Контрагенты')} ({report.counterparties.length})
         </summary>
         {report.counterparties.slice(0, 200).map((p) => {
           const flags = flagFor(p.address);
@@ -488,11 +440,11 @@ export default function AMLPanel({
                 </span>
               ))}
               {deep?.peerScans[p.address] && !flags.length && (
-                <span className="aml-clean">{w('Scanned · no flags', 'Проверен · меток нет', '已扫描 · 无标记')}</span>
+                <span className="aml-clean">{w('Проверен · меток нет')}</span>
               )}
               <details>
                 <summary>
-                  {w('Transactions', 'Транзакции', '交易')} ({p.hashes.length})
+                  {w('Транзакции')} ({p.hashes.length})
                 </summary>
                 {p.hashes.map((h) => (
                   <code className="aml-hash" key={h}>
@@ -506,7 +458,7 @@ export default function AMLPanel({
       </details>
 
       <details className="aml-block">
-        <summary>{w('Methodology and sources', 'Методика и источники', '方法与来源')}</summary>
+        <summary>{w('Методика и источники')}</summary>
         {explanation.slice(1).map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -514,22 +466,22 @@ export default function AMLPanel({
           <a href={report.sanctions.source} target="_blank" rel="noreferrer">
             OFAC SDN
           </a>{' '}
-          · {date(report.sanctions.retrievedAt)} · {report.sanctions.recordCount} {w('records', 'записей', '条记录')} ·
-          SHA-256 {String(report.sanctions.sha256).slice(0, 12)}…
+          · {date(report.sanctions.retrievedAt)} · {report.sanctions.recordCount} {w('записей')} · SHA-256{' '}
+          {String(report.sanctions.sha256).slice(0, 12)}…
         </p>
         {review.additionalSources.map((source) => (
           <p key={source.source}>
             <a href={source.source} target="_blank" rel="noreferrer">
               {source.name}
             </a>{' '}
-            · {date(source.retrievedAt)} · {source.recordCount} {w('records', 'записей', '条记录')}
+            · {date(source.retrievedAt)} · {source.recordCount} {w('записей')}
           </p>
         ))}
         {report.attribution && (
           <p>
             <ExchangeBadge network={network} address={address} />{' '}
             <a href={report.attribution.source} target="_blank" rel="noreferrer">
-              {w('Address attribution source', 'Источник метки адреса', '地址标签来源')}
+              {w('Источник метки адреса')}
             </a>
           </p>
         )}

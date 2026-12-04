@@ -19,8 +19,8 @@ export default function WalletAddress({
   onOpen: (address: string) => void;
   onCopy: (address: string) => void;
 }) {
-  const { language } = useI18n();
-  const fullAddress = language === 'ru' ? 'Полный адрес' : language === 'zh' ? '完整地址' : 'Full address';
+  useI18n();
+  const fullAddress = t('Полный адрес');
   if (!address) return <span>—</span>;
   const display = displayWalletAddress(network, address);
   const label = nickname || getExchangeLabel(network, address)?.label;

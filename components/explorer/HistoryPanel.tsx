@@ -82,18 +82,14 @@ export default function HistoryPanel({
       </div>
       <div className="research-tools">
         <label>
-          {w('From', 'С даты', '开始日期')}
+          {w('С даты')}
           <input type="date" value={since} onChange={(e) => setSince(e.target.value)} />
         </label>
         <label>
-          {w('Until', 'По дату', '结束日期')}
+          {w('По дату')}
           <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
         </label>
-        <select
-          aria-label={w('Network', 'Сеть', '网络')}
-          value={chainFilter}
-          onChange={(e) => setChainFilter(e.target.value)}
-        >
+        <select aria-label={w('Сеть')} value={chainFilter} onChange={(e) => setChainFilter(e.target.value)}>
           <option value="all">{translate('Все сети')}</option>
           {chains.map((c) => (
             <option key={c.id} value={c.id}>
@@ -101,11 +97,7 @@ export default function HistoryPanel({
             </option>
           ))}
         </select>
-        <select
-          aria-label={w('Record type', 'Тип записи', '记录类型')}
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
-        >
+        <select aria-label={w('Тип записи')} value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="all">{translate('Все операции')}</option>
           <option value="address">{translate('Кошелёк')}</option>
           <option value="transaction">{translate('Транзакция')}</option>
@@ -159,16 +151,13 @@ export default function HistoryPanel({
                 >
                   <input
                     key={names[aliasKey(e.network, e.q)] || ''}
-                    aria-label={w('Nickname', 'Никнейм', '昵称') + ' ' + e.q}
+                    aria-label={w('Никнейм') + ' ' + e.q}
                     name="name"
                     maxLength={50}
                     defaultValue={names[aliasKey(e.network, e.q)] || ''}
                     placeholder={translate('Добавить никнейм')}
                   />
-                  <button
-                    title={translate('Сохранить никнейм')}
-                    aria-label={w('Save nickname', 'Сохранить никнейм', '保存昵称') + ' ' + e.q}
-                  >
+                  <button title={translate('Сохранить никнейм')} aria-label={w('Сохранить никнейм') + ' ' + e.q}>
                     <Save size={15} />
                   </button>
                 </form>
@@ -179,7 +168,7 @@ export default function HistoryPanel({
               </button>
               <button
                 className="icon-button"
-                aria-label={w('Delete record', 'Удалить запись', '删除记录') + ' ' + e.q}
+                aria-label={w('Удалить запись') + ' ' + e.q}
                 onClick={() => onRemove(e.id)}
               >
                 <Trash2 size={15} />

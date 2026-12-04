@@ -9,8 +9,7 @@ export default function NetworkSwitcher({
   network: string;
   setNetwork: (id: string) => void;
 }) {
-  const { language } = useI18n();
-  const words = (en: string, ru: string, zh: string) => (language === 'ru' ? ru : language === 'zh' ? zh : en);
+  useI18n();
   const chain = chains.find((c) => c.id === network)!;
   const [networkOpen, setNetworkOpen] = useState(false);
   const networkMenu = useRef<HTMLDivElement>(null);
@@ -47,7 +46,7 @@ export default function NetworkSwitcher({
           {chain.icon}
         </span>
         <span className="network-trigger-text">
-          <small>{words('Network', 'Сеть', '网络')}</small>
+          <small>{translate('Сеть')}</small>
           <b>{chain.name}</b>
         </span>
         <ChevronDown size={15} />

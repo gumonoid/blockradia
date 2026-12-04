@@ -1180,6 +1180,765 @@ Object.assign(messages, {
 });
 messages['Транзакции сети по дням'] = { en: 'Daily network transactions', zh: '每日全网交易数' };
 messages['Активные адреса за сутки'] = { en: 'Daily active addresses', zh: '每日活跃地址数' };
+// Strings moved from inline en/ru/zh helpers in components.
+Object.assign(messages, {
+  mainnet: {
+    en: 'mainnet',
+    zh: '主网',
+  },
+  Пример: {
+    en: 'Example',
+    zh: '示例',
+  },
+  'Только чтение, кошелёк не подключается': {
+    en: 'Read-only, no wallet connection',
+    zh: '只读，无需连接钱包',
+  },
+  'Последняя в выборке': {
+    en: 'Latest in sample',
+    zh: '样本中最新交易',
+  },
+  'Загрузка истории': {
+    en: 'Loading history',
+    zh: '正在加载历史记录',
+  },
+  'Данные неполные. Часть операций могла не загрузиться.': {
+    en: 'Partial data. Some operations may be missing.',
+    zh: '数据不完整，部分交易可能缺失。',
+  },
+  'Выборка до 100 транзакций': {
+    en: 'Sample of up to 100 transactions',
+    zh: '最多 100 笔交易的样本',
+  },
+  'Проверьте диапазон дат.': {
+    en: 'Check the date range.',
+    zh: '请检查日期范围。',
+  },
+  Приватно: {
+    en: 'Private',
+    zh: '隐私',
+  },
+  Назад: {
+    en: 'Back',
+    zh: '返回',
+  },
+  'Загружаем до 100 транзакций за выбранные даты из блокчейна…': {
+    en: 'Loading up to 100 transactions for the selected dates from the blockchain…',
+    zh: '正在从区块链加载所选日期最多100笔交易…',
+  },
+  'Архив за выбранный период · ': {
+    en: 'Selected date history · ',
+    zh: '所选时段历史 · ',
+  },
+  'Отменить загрузку': {
+    en: 'Cancel loading',
+    zh: '取消加载',
+  },
+  'Источник ограничил архивную выборку. Часть операций или деталей могла не загрузиться.': {
+    en: 'The source limited this archive sample. Some operations or details may be missing.',
+    zh: '已达到历史扫描限制，样本可能不完整。',
+  },
+  'В выбранном периоде источник не вернул операций. Измените даты или повторите запрос.': {
+    en: 'No operations were returned for this period. Change the dates or retry.',
+    zh: '所选时段没有返回交易，请更改日期或重试。',
+  },
+  'Повторить запрос': {
+    en: 'Retry request',
+    zh: '重试',
+  },
+  'Сбросить даты': {
+    en: 'Reset dates',
+    zh: '重置日期',
+  },
+  'В загруженной выборке нет операций по выбранным фильтрам. Измените или сбросьте фильтры.': {
+    en: 'No loaded transactions match these filters. Change or reset the filters.',
+    zh: '已加载样本中没有符合筛选条件的交易，请更改或重置筛选。',
+  },
+  'Сбросить фильтры': {
+    en: 'Clear filters',
+    zh: '清除筛选',
+  },
+  'Не проверено': {
+    en: 'Not checked',
+    zh: '未检查',
+  },
+  'Не удалось создать PDF. Повторите попытку.': {
+    en: 'Could not create PDF. Please retry.',
+    zh: '无法创建 PDF，请重试。',
+  },
+  Критический: {
+    en: 'Critical',
+    zh: '严重',
+  },
+  Высокий: {
+    en: 'High',
+    zh: '高',
+  },
+  Средний: {
+    en: 'Medium',
+    zh: '中',
+  },
+  Низкий: {
+    en: 'Low',
+    zh: '低',
+  },
+  'Этот адрес': {
+    en: 'This address',
+    zh: '此地址',
+  },
+  Контрагент: {
+    en: 'Counterparty',
+    zh: '交易对手',
+  },
+  'Второй шаг': {
+    en: 'Second hop',
+    zh: '二跳',
+  },
+  Экспозиция: {
+    en: 'Exposure',
+    zh: '敞口',
+  },
+  'Онлайн-сканеры · этот адрес': {
+    en: 'Live scanners · this address',
+    zh: '在线扫描 · 此地址',
+  },
+  'Проверяем…': {
+    en: 'Checking…',
+    zh: '检查中…',
+  },
+  Недоступны: {
+    en: 'Unavailable',
+    zh: '不可用',
+  },
+  'История переводов': {
+    en: 'Transfer history',
+    zh: '转账历史',
+  },
+  переводов: {
+    en: 'transfers',
+    zh: '笔转账',
+  },
+  загружается: {
+    en: 'loading',
+    zh: '加载中',
+  },
+  'Контрагенты по спискам': {
+    en: 'Counterparties vs. lists',
+    zh: '交易对手对照名单',
+  },
+  'Сканеры контрагентов': {
+    en: 'Counterparty scanners',
+    zh: '交易对手扫描',
+  },
+  'Ждём историю': {
+    en: 'Waiting for history',
+    zh: '等待历史',
+  },
+  историй: {
+    en: 'histories',
+    zh: '历史',
+  },
+  адресов: {
+    en: 'addresses',
+    zh: '地址',
+  },
+  'Списки адресов': {
+    en: 'Address lists',
+    zh: '地址名单',
+  },
+  'AML-проверка': {
+    en: 'AML screening',
+    zh: 'AML 筛查',
+  },
+  'Санкции, онлайн-сканеры, контрагенты, второй шаг и экспозиция по суммам': {
+    en: 'Sanctions, live scanners, counterparties, second hop and value exposure',
+    zh: '制裁、在线扫描、交易对手、二跳和价值敞口',
+  },
+  Перепроверить: {
+    en: 'Re-run checks',
+    zh: '重新检查',
+  },
+  'Создаём PDF…': {
+    en: 'Creating PDF…',
+    zh: '正在生成 PDF…',
+  },
+  'Отчёт PDF': {
+    en: 'PDF report',
+    zh: 'PDF 报告',
+  },
+  'идёт углублённая проверка': {
+    en: 'deep check in progress',
+    zh: '深度检查进行中',
+  },
+  'Найденные признаки': {
+    en: 'Findings',
+    zh: '发现',
+  },
+  через: {
+    en: 'via',
+    zh: '经由',
+  },
+  'Экспозиция по суммам в загруженной выборке': {
+    en: 'Value exposure in the loaded sample',
+    zh: '已加载样本中的价值敞口',
+  },
+  Актив: {
+    en: 'Asset',
+    zh: '资产',
+  },
+  Получено: {
+    en: 'Received',
+    zh: '收到',
+  },
+  'От рискованных': {
+    en: 'From high-risk',
+    zh: '来自高风险',
+  },
+  'От санкционных': {
+    en: 'From sanctioned',
+    zh: '来自受制裁',
+  },
+  Отправлено: {
+    en: 'Sent',
+    zh: '发送',
+  },
+  Рискованным: {
+    en: 'To high-risk',
+    zh: '发往高风险',
+  },
+  'Доли считаются по сумме отдельно для каждого актива, только прямые контрагенты. Разные активы не суммируются.': {
+    en: 'Shares are by value per asset, direct counterparties only. Different assets are never added together.',
+    zh: '按每种资产的价值计算比例，仅限直接交易对手。不同资产不会相加。',
+  },
+  'Покрытие проверки': {
+    en: 'Coverage',
+    zh: '覆盖范围',
+  },
+  'Ограничения этого результата': {
+    en: 'Limitations of this result',
+    zh: '此结果的限制',
+  },
+  'Не удалось загрузить результаты сканеров. Проверка неполная.': {
+    en: 'Scanner results could not be loaded. This check is incomplete.',
+    zh: '无法加载扫描结果。检查不完整。',
+  },
+  'Данные онлайн-сканеров · этот адрес': {
+    en: 'Live scanner evidence · this address',
+    zh: '在线扫描证据 · 此地址',
+  },
+  'Метка риска': {
+    en: 'Risk flag',
+    zh: '风险标记',
+  },
+  Контрагенты: {
+    en: 'Counterparties',
+    zh: '交易对手',
+  },
+  'Проверен · меток нет': {
+    en: 'Scanned · no flags',
+    zh: '已扫描 · 无标记',
+  },
+  'Методика и источники': {
+    en: 'Methodology and sources',
+    zh: '方法与来源',
+  },
+  записей: {
+    en: 'records',
+    zh: '条记录',
+  },
+  'Источник метки адреса': {
+    en: 'Address attribution source',
+    zh: '地址标签来源',
+  },
+  'ru-RU': {
+    en: 'en-GB',
+    zh: 'zh-CN',
+  },
+  'Выйти из полноэкранного режима': {
+    en: 'Exit fullscreen',
+    zh: '退出全屏',
+  },
+  'С даты': {
+    en: 'From',
+    zh: '开始日期',
+  },
+  'По дату': {
+    en: 'Until',
+    zh: '结束日期',
+  },
+  'Тип записи': {
+    en: 'Record type',
+    zh: '记录类型',
+  },
+  Никнейм: {
+    en: 'Nickname',
+    zh: '昵称',
+  },
+  'Удалить запись': {
+    en: 'Delete record',
+    zh: '删除记录',
+  },
+  'Хранилище заполнено. Экспортируйте или удалите старые проекты.': {
+    en: 'Storage is full. Export or delete old projects.',
+    zh: '存储已满，请导出或删除旧项目。',
+  },
+  'Некорректный JSON расследования (до 4 МБ).': {
+    en: 'Invalid investigation JSON (maximum 4 MB).',
+    zh: '调查 JSON 无效（最大 4 MB）。',
+  },
+  'Сохранённые расследования': {
+    en: 'Saved investigations',
+    zh: '已保存调查',
+  },
+  'Импортировать JSON расследования': {
+    en: 'Import investigation JSON',
+    zh: '导入调查 JSON',
+  },
+  'Название проекта': {
+    en: 'Project name',
+    zh: '项目名称',
+  },
+  Заметки: {
+    en: 'Notes',
+    zh: '笔记',
+  },
+  'Сохранить граф и заметки': {
+    en: 'Save graph and notes',
+    zh: '保存图谱及笔记',
+  },
+  'Сохраняется локально: позиции узлов, переводы и никнеймы. Проект открывается как сохранённый снимок.': {
+    en: 'Saved locally, including node positions, transfers and nicknames. Opening a project restores its saved snapshot.',
+    zh: '本地保存节点位置、转账和昵称，打开时恢复保存快照。',
+  },
+  Хеш: {
+    en: 'Hash',
+    zh: '哈希',
+  },
+  Направление: {
+    en: 'Direction',
+    zh: '方向',
+  },
+  Монета: {
+    en: 'Asset',
+    zh: '币种',
+  },
+  От: {
+    en: 'Min.',
+    zh: '最低',
+  },
+  Поиск: {
+    en: 'Search',
+    zh: '搜索',
+  },
+  'Статус транзакций': {
+    en: 'Transaction status',
+    zh: '交易状态',
+  },
+  Все: {
+    en: 'All',
+    zh: '全部',
+  },
+  Подтверждённые: {
+    en: 'Confirmed',
+    zh: '已确认',
+  },
+  Ожидающие: {
+    en: 'Pending',
+    zh: '待确认',
+  },
+  'Поиск в таблице': {
+    en: 'Search table',
+    zh: '搜索表格',
+  },
+  'Адрес, хеш или метка': {
+    en: 'Address, hash or label',
+    zh: '地址、哈希或标签',
+  },
+  Фильтры: {
+    en: 'Filters',
+    zh: '筛选',
+  },
+  Столбцы: {
+    en: 'Columns',
+    zh: '列',
+  },
+  Сегодня: {
+    en: 'Today',
+    zh: '今天',
+  },
+  Вчера: {
+    en: 'Yesterday',
+    zh: '昨天',
+  },
+  'Последние 7 дней': {
+    en: 'Last 7 days',
+    zh: '最近7天',
+  },
+  'Свой период': {
+    en: 'Custom period',
+    zh: '自定义时间',
+  },
+  'До 100 последних операций за выбранный период': {
+    en: 'Up to 100 latest transactions for the selected period',
+    zh: '所选时段最新最多100笔交易',
+  },
+  'Направление (кошелёк)': {
+    en: 'Direction (wallet)',
+    zh: '方向（钱包）',
+  },
+  Входящие: {
+    en: 'Incoming',
+    zh: '转入',
+  },
+  Исходящие: {
+    en: 'Outgoing',
+    zh: '转出',
+  },
+  'Минимальная сумма': {
+    en: 'Minimum amount',
+    zh: '最低金额',
+  },
+  'Подходящие операции': {
+    en: 'Matching transactions',
+    zh: '匹配的交易',
+  },
+  'Даты выборки': {
+    en: 'Loaded dates',
+    zh: '已加载日期',
+  },
+  Архив: {
+    en: 'Archive',
+    zh: '历史',
+  },
+  'Не удалось сохранить уведомления': {
+    en: 'Could not save notifications',
+    zh: '无法保存通知',
+  },
+  'Не удалось сохранить адреса': {
+    en: 'Unable to save watches',
+    zh: '无法保存监控地址',
+  },
+  'Изменились метки': {
+    en: 'Attribution changed',
+    zh: '标签变化',
+  },
+  'новых транзакций': {
+    en: 'new transactions',
+    zh: '笔新交易',
+  },
+  'Часть проверок не завершена; повторим в следующем цикле.': {
+    en: 'Some checks were incomplete; retrying next cycle.',
+    zh: '部分检查未完成，将在下一周期重试。',
+  },
+  Уведомления: {
+    en: 'Notifications',
+    zh: '通知',
+  },
+  'Центр уведомлений': {
+    en: 'Notification center',
+    zh: '通知中心',
+  },
+  'Проверяем, пока BlockRadia запущена. Первая проверка запоминает исходные операции.': {
+    en: 'Checks run while BlockRadia is running. The first check establishes a baseline.',
+    zh: '应用打开时检查。首次检查建立基线。',
+  },
+  'Продолжать проверку в системном трее после закрытия окна': {
+    en: 'Keep checking in the system tray when the window closes',
+    zh: '关闭窗口后在系统托盘中继续检查',
+  },
+  'Не удалось включить системный трей.': {
+    en: 'The system tray could not be enabled.',
+    zh: '无法启用系统托盘。',
+  },
+  'Не отслеживать кошелёк': {
+    en: 'Stop watching this wallet',
+    zh: '停止监控钱包',
+  },
+  'Отслеживать кошелёк': {
+    en: 'Watch this wallet',
+    zh: '监控钱包',
+  },
+  'Открой кошелёк, чтобы включить отслеживание.': {
+    en: 'Open a wallet to watch it.',
+    zh: '打开钱包以启用监控。',
+  },
+  'Отслеживаемые кошельки': {
+    en: 'Watched wallets',
+    zh: '监控的钱包',
+  },
+  'Актив (пусто = основная монета)': {
+    en: 'Asset (empty = native)',
+    zh: '资产（空白=原生币）',
+  },
+  Отключить: {
+    en: 'Stop watching',
+    zh: '停止监控',
+  },
+  'Прочитать все': {
+    en: 'Mark all read',
+    zh: '全部已读',
+  },
+  'Новых событий пока нет': {
+    en: 'No new events yet',
+    zh: '暂无新事件',
+  },
+  'Изменились метки AML': {
+    en: 'AML labels changed',
+    zh: 'AML 标签变化',
+  },
+  'Новая транзакция': {
+    en: 'New transaction',
+    zh: '新交易',
+  },
+  'Не удалось сохранить исходную проверку.': {
+    en: 'Could not save the comparison baseline.',
+    zh: '无法保存基线。',
+  },
+  'Источники проверены': {
+    en: 'Sources checked',
+    zh: '已检查来源',
+  },
+  'Обновление не удалось; проверьте даты источников в AML.': {
+    en: 'Update failed; source dates remain visible in AML.',
+    zh: '更新失败，请查看来源日期。',
+  },
+  'Хранилище недоступно': {
+    en: 'Storage unavailable',
+    zh: '存储不可用',
+  },
+  'Баланс недоступен': {
+    en: 'Balance unavailable',
+    zh: '余额不可用',
+  },
+  'Сравнение недоступно. Проверьте адрес и повторите.': {
+    en: 'Comparison unavailable. Check the address and retry.',
+    zh: '比较不可用，请检查地址后重试。',
+  },
+  'Рабочее пространство исследования': {
+    en: 'Research workspace',
+    zh: '研究工作区',
+  },
+  Покрытие: {
+    en: 'Coverage',
+    zh: '覆盖范围',
+  },
+  операций: {
+    en: 'transactions',
+    zh: '交易',
+  },
+  Неполное: {
+    en: 'Partial',
+    zh: '不完整',
+  },
+  'Загруженная выборка': {
+    en: 'Loaded sample',
+    zh: '已加载样本',
+  },
+  'Первая проверка создаёт исходный снимок.': {
+    en: 'First check establishes a baseline.',
+    zh: '首次检查建立基线。',
+  },
+  'С прошлой проверки': {
+    en: 'Since previous check',
+    zh: '与上次检查相比',
+  },
+  'новых операций': {
+    en: 'new transactions',
+    zh: '新交易',
+  },
+  'Хеши новых операций': {
+    en: 'New transaction hashes',
+    zh: '新交易哈希',
+  },
+  'Обновить AML-источники': {
+    en: 'Refresh AML sources',
+    zh: '更新 AML 来源',
+  },
+  'Сравнить кошельки': {
+    en: 'Compare wallets',
+    zh: '比较钱包',
+  },
+  'Второй адрес в этой сети': {
+    en: 'Second address in this network',
+    zh: '此网络中的第二个地址',
+  },
+  Сравнить: {
+    en: 'Compare',
+    zh: '比较',
+  },
+  'Прямые переводы': {
+    en: 'Direct transfers',
+    zh: '直接转账',
+  },
+  'Общие контрагенты': {
+    en: 'Common counterparties',
+    zh: '共同交易对手',
+  },
+  'Сравнение использует неполную историю.': {
+    en: 'Comparison uses incomplete history.',
+    zh: '比较基于不完整历史。',
+  },
+  'Портфель по сетям': {
+    en: 'Multichain portfolio',
+    zh: '多链投资组合',
+  },
+  'Добавить кошелёк': {
+    en: 'Add this wallet',
+    zh: '添加此钱包',
+  },
+  'Загрузка…': {
+    en: 'Loading…',
+    zh: '加载中…',
+  },
+  'Обновить балансы': {
+    en: 'Refresh balances',
+    zh: '更新余额',
+  },
+  'Известная сумма USD': {
+    en: 'Known USD total',
+    zh: '已知 USD 总值',
+  },
+  'Активы без оценки': {
+    en: 'Unpriced assets',
+    zh: '未定价资产',
+  },
+  'Завершить приватное расследование': {
+    en: 'End private investigation',
+    zh: '结束隐私调查',
+  },
+  'Начать приватное расследование': {
+    en: 'Start private investigation',
+    zh: '开始隐私调查',
+  },
+  'Источник не вернул транзакцию': {
+    en: 'No transaction data returned',
+    zh: '数据源未返回交易',
+  },
+  'Закрыть детали': {
+    en: 'Close details',
+    zh: '关闭详情',
+  },
+  Повторить: {
+    en: 'Retry',
+    zh: '重试',
+  },
+  'Загружаем транзакцию из сети…': {
+    en: 'Loading transaction from the network…',
+    zh: '正在从网络加载交易…',
+  },
+  'текущий курс': {
+    en: 'current price',
+    zh: '当前价格',
+  },
+  Ожидает: {
+    en: 'Pending',
+    zh: '待确认',
+  },
+  Ошибка: {
+    en: 'Failed',
+    zh: '失败',
+  },
+  Подтверждена: {
+    en: 'Confirmed',
+    zh: '已确认',
+  },
+  Подтверждения: {
+    en: 'Confirmations',
+    zh: '确认数',
+  },
+  'Источник не передал количество': {
+    en: 'Count not provided by source',
+    zh: '数据源未提供数量',
+  },
+  'Комиссия исполнения': {
+    en: 'Execution fee',
+    zh: '执行费用',
+  },
+  'Источник не передал комиссию': {
+    en: 'Not provided by source',
+    zh: '数据源未提供费用',
+  },
+  'Обновить транзакцию': {
+    en: 'Refresh transaction',
+    zh: '刷新交易',
+  },
+  Токен: {
+    en: 'Token',
+    zh: '代币',
+  },
+  'Полный адрес': {
+    en: 'Full address',
+    zh: '完整地址',
+  },
+  'Узел не найден в этом графе': {
+    en: 'Node not found in this graph',
+    zh: '此图谱中未找到节点',
+  },
+  'Найти узел графа': {
+    en: 'Find graph node',
+    zh: '查找图谱节点',
+  },
+  'Адрес или метка': {
+    en: 'Find address or label',
+    zh: '地址或标签',
+  },
+  'Найти узел': {
+    en: 'Find node',
+    zh: '查找节点',
+  },
+  'Отменить раскрытие': {
+    en: 'Undo expansion',
+    zh: '撤销展开',
+  },
+  'Открепить узел': {
+    en: 'Unpin node',
+    zh: '取消固定',
+  },
+  'Закрепить узел': {
+    en: 'Pin node',
+    zh: '固定节点',
+  },
+  'Экспорт графа PDF': {
+    en: 'Export graph PDF',
+    zh: '导出图谱 PDF',
+  },
+  'Связь и переводы': {
+    en: 'Link and transfers',
+    zh: '关联与转账',
+  },
+  'Выбранный кошелёк': {
+    en: 'Selected wallet',
+    zh: '已选钱包',
+  },
+  'Направление переводов': {
+    en: 'Transfer direction',
+    zh: '转账方向',
+  },
+  'Открытые кошельки': {
+    en: 'Open wallets',
+    zh: '已打开的钱包',
+  },
+  'Закрыть вкладку ': {
+    en: 'Close tab ',
+    zh: '关闭标签 ',
+  },
+  'Последние транзакции, блоки и цена {symbol} из публичных источников': {
+    en: 'Latest transactions, blocks and {symbol} price from public sources',
+    zh: '来自公开来源的最新交易、区块和 {symbol} 价格',
+  },
+  '{name}, основная сеть': {
+    en: '{name} mainnet',
+    zh: '{name} 主网',
+  },
+  'Актуален · {count} адресов для этой сети': {
+    en: 'Fresh · {count} addresses for this network',
+    zh: '最新 · 此网络 {count} 个地址',
+  },
+  'Списку {hours} ч — новые записи могут отсутствовать': {
+    en: 'Snapshot {hours} h old — new designations may be missing',
+    zh: '快照已 {hours} 小时 — 可能缺少新指定',
+  },
+});
 const messageKeys = Object.keys(messages).sort((a, b) => b.length - a.length);
 export function t(value: string): string {
   if (language === 'ru' || !value) return value;
@@ -1202,6 +1961,14 @@ export function t(value: string): string {
     if (key.length > 8 && result.includes(key)) result = result.split(key).join(messages[key][language]);
   }
   return result;
+}
+/** Translates a dictionary key and fills `{name}` placeholders. */
+export function tf(key: string, values: Record<string, string | number>): string {
+  return t(key).replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
+}
+/** Every dictionary entry, keyed by the Russian source string. */
+export function dictionary(): Readonly<Record<string, { en: string; zh: string }>> {
+  return messages;
 }
 export function useI18n() {
   const current = useSyncExternalStore(

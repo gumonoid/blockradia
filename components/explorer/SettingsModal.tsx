@@ -33,16 +33,8 @@ export default function SettingsModal({
         <p>{translate('BlockRadia читает публичные сети. Подпись и подключение кошелька не требуются.')}</p>
         <a className="setting-row" href={privateInvestigation ? './' : './?private=1'}>
           {privateInvestigation
-            ? language === 'ru'
-              ? 'Завершить приватное расследование'
-              : language === 'zh'
-                ? '结束隐私调查'
-                : 'End private investigation'
-            : language === 'ru'
-              ? 'Начать приватное расследование'
-              : language === 'zh'
-                ? '开始隐私调查'
-                : 'Start private investigation'}
+            ? translate('Завершить приватное расследование')
+            : translate('Начать приватное расследование')}
         </a>
         <label className="setting-row language-setting">
           <strong>{translate('Язык интерфейса')}</strong>

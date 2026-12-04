@@ -22,13 +22,7 @@ export default function Investigations({ capture, restore }: { capture: () => an
       setRows(next);
       setError('');
     } catch {
-      setError(
-        w(
-          'Storage is full. Export or delete old projects.',
-          'Хранилище заполнено. Экспортируйте или удалите старые проекты.',
-          '存储已满，请导出或删除旧项目。',
-        ),
-      );
+      setError(w('Хранилище заполнено. Экспортируйте или удалите старые проекты.'));
     }
   }
   function download(row: any) {
@@ -45,13 +39,7 @@ export default function Investigations({ capture, restore }: { capture: () => an
     try {
       await downloadReportPDF('investigation', row, 'blockradia-investigation.pdf');
     } catch {
-      setError(
-        w(
-          'Could not create PDF. Please retry.',
-          'Не удалось создать PDF. Повторите попытку.',
-          '无法创建 PDF，请重试。',
-        ),
-      );
+      setError(w('Не удалось создать PDF. Повторите попытку.'));
     } finally {
       setExporting('');
     }
@@ -62,22 +50,16 @@ export default function Investigations({ capture, restore }: { capture: () => an
       const project = importInvestigation(await file.text(), crypto.randomUUID());
       save([project, ...rows].slice(0, 30));
     } catch {
-      setError(
-        w(
-          'Invalid investigation JSON (maximum 4 MB).',
-          'Некорректный JSON расследования (до 4 МБ).',
-          '调查 JSON 无效（最大 4 MB）。',
-        ),
-      );
+      setError(w('Некорректный JSON расследования (до 4 МБ).'));
     }
   }
   return (
     <details className="research-panel">
       <summary>
-        {w('Saved investigations', 'Сохранённые расследования', '已保存调查')} · {rows.length}
+        {w('Сохранённые расследования')} · {rows.length}
       </summary>
       <label>
-        {w('Import investigation JSON', 'Импортировать JSON расследования', '导入调查 JSON')}
+        {w('Импортировать JSON расследования')}
         <input
           type="file"
           accept=".json,application/json"
@@ -89,11 +71,11 @@ export default function Investigations({ capture, restore }: { capture: () => an
         />
       </label>
       <label>
-        {w('Project name', 'Название проекта', '项目名称')}
+        {w('Название проекта')}
         <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
-        {w('Notes', 'Заметки', '笔记')}
+        {w('Заметки')}
         <textarea value={notes} maxLength={10000} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <button
@@ -108,15 +90,9 @@ export default function Investigations({ capture, restore }: { capture: () => an
           );
         }}
       >
-        {w('Save graph and notes', 'Сохранить граф и заметки', '保存图谱及笔记')}
+        {w('Сохранить граф и заметки')}
       </button>
-      <p>
-        {w(
-          'Saved locally, including node positions, transfers and nicknames. Opening a project restores its saved snapshot.',
-          'Сохраняется локально: позиции узлов, переводы и никнеймы. Проект открывается как сохранённый снимок.',
-          '本地保存节点位置、转账和昵称，打开时恢复保存快照。',
-        )}
-      </p>
+      <p>{w('Сохраняется локально: позиции узлов, переводы и никнеймы. Проект открывается как сохранённый снимок.')}</p>
       {error && <p role="alert">{error}</p>}
       {rows.map((row) => (
         <div className="research-row" key={row.id}>
@@ -130,13 +106,13 @@ export default function Investigations({ capture, restore }: { capture: () => an
               setNotes(row.notes || '');
             }}
           >
-            {w('Open', 'Открыть', '打开')}
+            {w('Открыть')}
           </button>
           <button disabled={exporting === row.id} onClick={() => downloadPDF(row)}>
             PDF
           </button>
           <button onClick={() => download(row)}>JSON</button>
-          <button onClick={() => save(rows.filter((r) => r.id !== row.id))}>{w('Delete', 'Удалить', '删除')}</button>
+          <button onClick={() => save(rows.filter((r) => r.id !== row.id))}>{w('Удалить')}</button>
         </div>
       ))}
     </details>
