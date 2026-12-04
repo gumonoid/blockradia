@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Load older operations beyond the first 100 for EVM networks indexed by Blockscout, Bitcoin, TRON and TON (up to 1,000 rows). Requires the updated shared API.
+- Explain long waits while the shared data server wakes up after inactivity.
+- Label canonical Arbitrum, OP Mainnet, Base, Polygon PoS and Across bridge contracts on the graph and point to the destination network.
+- Trace outgoing funds automatically for 1–3 steps, following the largest recipients of one asset and stopping at exchanges and bridges.
+- Show ownership hints: Bitcoin common-input clusters and wallets sharing the same first funder. Hints are labelled as heuristics, not proof.
+- Filter the wallet graph by time with a date range slider.
+
 ## 1.1.6
 
 - Customize the theme with a HEX color or select one of six presets. Settings shows the active preset's HEX value.

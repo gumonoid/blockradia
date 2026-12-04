@@ -5,10 +5,32 @@ export class ExplorerTimeoutError extends Error {
     this.name = 'ExplorerTimeoutError';
   }
 }
+// Requests slower than this are reported so the UI can explain a sleeping shared server.
+export const SLOW_EVENT = 'blockradia-slow-requests';
+export const SLOW_AFTER_MS = 6000;
+let slowRequests = 0;
+function reportSlow(delta: number) {
+  slowRequests = Math.max(0, slowRequests + delta);
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined')
+    window.dispatchEvent(new CustomEvent(SLOW_EVENT, { detail: slowRequests }));
+}
 export async function fetchExplorer(
   url: string,
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<any> {
+  let slow = false;
+  const slowTimer = setTimeout(() => {
+    slow = true;
+    reportSlow(1);
+  }, SLOW_AFTER_MS);
+  try {
+    return await fetchExplorerNow(url, options);
+  } finally {
+    clearTimeout(slowTimer);
+    if (slow) reportSlow(-1);
+  }
+}
+async function fetchExplorerNow(url: string, options: { signal?: AbortSignal; timeoutMs?: number }): Promise<any> {
   const controller = new AbortController();
   let rejectAbort: (error: Error) => void = () => {};
   const stopped = new Promise<never>((_, reject) => {

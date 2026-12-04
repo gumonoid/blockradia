@@ -12,6 +12,9 @@ import {
   transfer,
   activity,
   compact,
+  currentCursor,
+  writeCursor,
+  withParams,
 } from './shared.ts';
 export const evmSnapshots = new Map<string, { stats?: any; statsAt?: number; chart?: any; chartAt?: number }>();
 export async function evm(n: string, action: string, q: string) {
@@ -138,14 +141,29 @@ export async function evm(n: string, action: string, q: string) {
     const endpoint = base + (action === 'address' ? '/addresses/' : '/transactions/') + q;
     const d = await (action === 'address' ? addressRead(endpoint) : read(endpoint));
     if (action === 'transaction') return { data: d, source: c.api, source_name: 'Blockscout' };
-    const results = await Promise.allSettled([
-      indexerTransactions(base + '/addresses/' + q + '/transactions', addressRead),
-      indexerTransactions(base + '/addresses/' + q + '/token-transfers?type=ERC-20', addressRead),
-      indexerTransactions(base + '/addresses/' + q + '/internal-transactions', addressRead),
-    ]);
+    const older = currentCursor(),
+      streams = [
+        base + '/addresses/' + q + '/transactions',
+        base + '/addresses/' + q + '/token-transfers?type=ERC-20',
+        base + '/addresses/' + q + '/internal-transactions',
+      ];
+    const results = await Promise.allSettled(
+      streams.map((url, i) =>
+        older && !older.s?.[i]
+          ? Promise.resolve({
+              items: [],
+              partial: false,
+              next_page_params: null,
+            })
+          : indexerTransactions(withParams(url, older?.s?.[i]), addressRead),
+      ),
+    );
     const transactions = results[0].status === 'fulfilled' ? results[0].value.items.map(compact) : [];
     const incompleteIndexer = results.some((r) => r.status === 'rejected' || r.value.partial);
-    if ((n === 'ethereum' && incompleteIndexer) || (!transactions.length && results[0].status === 'rejected')) {
+    if (
+      !older &&
+      ((n === 'ethereum' && incompleteIndexer) || (!transactions.length && results[0].status === 'rejected'))
+    ) {
       const alternate = await alternateHistory();
       // Keep the indexed rows if the fallback also has gaps.
       if (alternate && (n !== 'ethereum' || !alternate.partial_history)) {
@@ -218,6 +236,9 @@ export async function evm(n: string, action: string, q: string) {
           );
           if (x) transfers.push(x);
         });
+    const nextPages = results.map((r) =>
+      r.status === 'fulfilled' && r.value.next_page_params && r.value.items.length ? r.value.next_page_params : null,
+    );
     return {
       data: d,
       transactions,
@@ -225,6 +246,7 @@ export async function evm(n: string, action: string, q: string) {
       canonical_address: d.hash || q,
       source: c.api,
       source_name: 'Blockscout',
+      next_cursor: nextPages.some(Boolean) ? writeCursor({ s: nextPages }) : null,
       coverage:
         'Последние страницы API: до 100 транзакций, ERC-20 переводов и внутренних операций. Это не полная история.',
       partial_history: unknownTokens > 0 || results.some((r) => r.status === 'rejected' || r.value.partial),
@@ -241,7 +263,7 @@ export async function evm(n: string, action: string, q: string) {
       ],
     };
   } catch (e) {
-    if (context.getStore()?.signal.aborted) throw e;
+    if (context.getStore()?.signal.aborted || currentCursor()) throw e;
     if (action === 'address') {
       const alternate = await alternateHistory();
       if (alternate) return alternate;

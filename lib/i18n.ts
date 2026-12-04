@@ -1939,6 +1939,122 @@ Object.assign(messages, {
     zh: '快照已 {hours} 小时 — 可能缺少新指定',
   },
 });
+// Strings added with investigation tools.
+Object.assign(messages, {
+  'У этого кошелька нет исходящих переводов в загруженной выборке.': {
+    en: 'This wallet has no outgoing transfers in the loaded sample.',
+    zh: '此钱包在已加载样本中没有转出记录。',
+  },
+  'Ни один исходящий перевод не подошёл под настройки трассировки.': {
+    en: 'No outgoing transfers matched the trace settings.',
+    zh: '没有符合追踪设置的转出记录。',
+  },
+  'Возможно, тот же владелец': {
+    en: 'Possible same owner',
+    zh: '可能为同一所有者',
+  },
+  Мост: {
+    en: 'Bridge',
+    zh: '跨链桥',
+  },
+  'Контракт моста': {
+    en: 'Bridge contract',
+    zh: '跨链桥合约',
+  },
+  'Средства, отправленные сюда, обычно продолжают путь в сети': {
+    en: 'Funds sent here usually continue on',
+    zh: '发送到此处的资金通常会在以下网络继续',
+  },
+  'Чтобы продолжить, найдите получателя в той сети.': {
+    en: 'Search the recipient on that network to keep tracing.',
+    zh: '请在该网络搜索接收方以继续追踪。',
+  },
+  'Тратились вместе в одной транзакции': {
+    en: 'Spent together in one transaction',
+    zh: '在同一交易中共同支出',
+  },
+  'Общий первый отправитель средств': {
+    en: 'Same first funder',
+    zh: '相同的首个资金来源',
+  },
+  'Эвристика общих входов: адреса могут принадлежать одному кошельку. CoinJoin нарушает это правило.': {
+    en: 'Common-input heuristic: these addresses may belong to one wallet. CoinJoin breaks this rule.',
+    zh: '共同输入启发式：这些地址可能属于同一钱包。CoinJoin 会打破此规则。',
+  },
+  'Проследить исходящие средства': {
+    en: 'Trace outgoing funds',
+    zh: '追踪转出资金',
+  },
+  Шагов: {
+    en: 'Steps',
+    zh: '步数',
+  },
+  'Мин. сумма': {
+    en: 'Min. amount',
+    zh: '最低金额',
+  },
+  Проследить: {
+    en: 'Trace',
+    zh: '追踪',
+  },
+  'Фильтр по времени': {
+    en: 'Time filter',
+    zh: '时间筛选',
+  },
+  'Показывать переводы с': {
+    en: 'Show transfers from',
+    zh: '显示起始时间',
+  },
+  'Показывать переводы до': {
+    en: 'Show transfers until',
+    zh: '显示截止时间',
+  },
+  'Всё время': {
+    en: 'All time',
+    zh: '全部时间',
+  },
+  'Ждём ответа сервера данных': {
+    en: 'Waiting for the data server',
+    zh: '正在等待数据服务器',
+  },
+  'Запрос продолжает выполняться. После простоя общему серверу нужно до минуты, чтобы проснуться.': {
+    en: 'The request is still running. After a period of inactivity the shared server can take up to a minute to wake up.',
+    zh: '请求仍在进行中。闲置后，共享服务器最多需要一分钟才能唤醒。',
+  },
+  'Шаг {v0}: загружаем {v1}': {
+    en: 'Step {v0}: loading {v1}',
+    zh: '第 {v0} 步：正在加载 {v1}',
+  },
+  'Трассировка остановлена после {v0} кошельков. Продолжите с более дальнего узла.': {
+    en: 'Trace stopped after {v0} wallets. Continue from a later node.',
+    zh: '已在 {v0} 个钱包后停止追踪。请从后续节点继续。',
+  },
+  'Первый загруженный входящий перевод этих кошельков пришёл от {v0}. Это подсказка, а не доказательство одного владельца.':
+    {
+      en: 'The first loaded incoming transfer of these wallets came from {v0}. This is a hint, not proof of one owner.',
+      zh: '这些钱包首次加载的转入均来自 {v0}。这只是线索，并非同一所有者的证据。',
+    },
+  'На каждом шаге идёт к {v0} крупнейшим получателям. Останавливается на биржах и мостах.': {
+    en: 'Follows the {v0} largest recipients per step. Stops at exchanges and bridges.',
+    zh: '每一步追踪最大的 {v0} 个接收方，在交易所和跨链桥处停止。',
+  },
+  'Загружаем более старые операции…': {
+    en: 'Loading older operations…',
+    zh: '正在加载更早的操作…',
+  },
+  'Загрузить более старые операции': {
+    en: 'Load older operations',
+    zh: '加载更早的操作',
+  },
+  'Неверный курсор истории': {
+    en: 'Invalid history cursor',
+    zh: '历史游标无效',
+  },
+  'Курсор истории поддерживается только для адресов': {
+    en: 'The history cursor is only supported for addresses',
+    zh: '历史游标仅支持地址',
+  },
+});
 const messageKeys = Object.keys(messages).sort((a, b) => b.length - a.length);
 export function t(value: string): string {
   if (language === 'ru' || !value) return value;

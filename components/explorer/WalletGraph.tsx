@@ -1,5 +1,5 @@
 'use client';
-import { useI18n, t as translate, getLocale } from '../../lib/i18n';
+import { useI18n, t as translate, getLocale, tf } from '../../lib/i18n';
 import { useWords } from './ResearchTools';
 import Investigations from './Investigations';
 import TransferDetails from './TransferDetails';
@@ -7,6 +7,14 @@ import { downloadReportPDF } from '../../lib/pdf-download';
 import ExchangeBadge from './ExchangeBadge';
 import { getExchangeLabel } from '../../lib/exchanges';
 import { fetchExplorer } from '../../lib/explorer-client';
+import {
+  getBridgeLabel,
+  ownershipHints,
+  outgoingAssets,
+  timeBounds,
+  traceTargets,
+  visibleAt,
+} from '../../lib/graph-analysis';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
@@ -19,11 +27,28 @@ import {
   Minus,
   Plus,
   RefreshCw,
+  Route,
   Save,
   Search,
   Wallet,
   X,
 } from 'lucide-react';
+const TRACE_WIDTH = 4,
+  TRACE_FETCH_LIMIT = 15;
+const NETWORK_NAMES: Record<string, string> = {
+  ethereum: 'Ethereum',
+  arbitrum: 'Arbitrum',
+  optimism: 'OP Mainnet',
+  base: 'Base',
+  polygon: 'Polygon',
+  multichain: 'multichain',
+};
+const day = (time: number) =>
+  new Date(time).toLocaleDateString(getLocale(), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
 export type Transfer = {
   id: string;
   hash: string;
@@ -34,6 +59,7 @@ export type Transfer = {
   asset: string;
   timestamp?: string;
   kind: string;
+  co_inputs?: string[];
 };
 type Node = { id: string; address: string; x: number; y: number };
 const short = (s: string) => (s.length > 22 ? s.slice(0, 9) + '…' + s.slice(-7) : s);
@@ -139,6 +165,24 @@ export default function WalletGraph({
     [filter, setFilter] = useState('all'),
     [focusText, setFocusText] = useState(''),
     [limits, setLimits] = useState(false);
+  const [timeRange, setTimeRange] = useState<{
+      from: number;
+      to: number;
+    } | null>(null),
+    [traceHops, setTraceHops] = useState(2),
+    [traceMin, setTraceMin] = useState(''),
+    [traceAsset, setTraceAsset] = useState(''),
+    [traceStatus, setTraceStatus] = useState('');
+  const bounds = useMemo(() => timeBounds(transfers), [transfers]);
+  const hints = useMemo(
+    () =>
+      ownershipHints(network, transfers, {
+        present: (a) => !!nodes[a],
+        loaded: (a) => expanded.includes(a) && !getBridgeLabel(network, a),
+        ignoreFunder: (a) => !!getExchangeLabel(network, a),
+      }),
+    [transfers, nodes, network, expanded],
+  );
   useEffect(() => {
     const state = { nodes, transfers, expanded, zoom, pan, pinned };
     stateRef.current = state;
@@ -167,7 +211,10 @@ export default function WalletGraph({
     setUndoCount(undoStack.current.length);
   }
   const label = (address: string) =>
-    names[aliasKey(network, address)] || getExchangeLabel(network, address)?.label || short(address);
+    names[aliasKey(network, address)] ||
+    getExchangeLabel(network, address)?.label ||
+    getBridgeLabel(network, address)?.name ||
+    short(address);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -226,7 +273,15 @@ export default function WalletGraph({
         const angle = (index / Math.max(1, count)) * Math.PI * 2 - Math.PI / 2 + ring * 0.2;
         const r = initial ? 140 + ring * 115 : 125 + ring * 100;
         const id = addressKey(network, a);
-        next[id] = { id, address: a, x: c.x + Math.cos(angle) * r, y: c.y + Math.sin(angle) * r };
+        let x = c.x + Math.cos(angle) * r,
+          y = c.y + Math.sin(angle) * r;
+        for (let step = 1; step < 24 && Object.values(next).some((n) => Math.hypot(n.x - x, n.y - y) < 90); step++) {
+          const turn = angle + step * 0.45,
+            radius = r + Math.floor(step / 7) * 80;
+          x = c.x + Math.cos(turn) * radius;
+          y = c.y + Math.sin(turn) * radius;
+        }
+        next[id] = { id, address: a, x, y };
       });
       if (missing.length + Object.keys(old).length > 180) setLimits(true);
       return next;
@@ -265,12 +320,90 @@ export default function WalletGraph({
       if (alive.current && expandController.current === controller) setBusy('');
     }
   }
+  async function trace(start: string) {
+    if (busy || bundle.history_loading) return;
+    const assets = outgoingAssets(network, transfers, start),
+      asset = assets.some((a) => a.asset === traceAsset) ? traceAsset : assets[0]?.asset;
+    if (!asset && expanded.includes(addressKey(network, start))) {
+      setError(w('У этого кошелька нет исходящих переводов в загруженной выборке.'));
+      return;
+    }
+    expandController.current?.abort();
+    const controller = new AbortController();
+    expandController.current = controller;
+    undoStack.current.push(stateRef.current);
+    undoStack.current = undoStack.current.slice(-20);
+    setUndoCount(undoStack.current.length);
+    const visited = new Set(expanded),
+      min = Math.max(0, Number(traceMin) || 0),
+      stopAt = (a: string) => !!getExchangeLabel(network, a) || !!getBridgeLabel(network, a);
+    let known: Transfer[] = [...transfers],
+      frontier = [start],
+      fetched = 0,
+      chosen = asset,
+      reached = 0;
+    setBusy(addressKey(network, start));
+    setError('');
+    try {
+      for (let hop = 0; hop < traceHops && frontier.length; hop++) {
+        const next: string[] = [];
+        for (const address of frontier) {
+          const key = addressKey(network, address);
+          if (!visited.has(key) && !stopAt(address)) {
+            if (fetched >= TRACE_FETCH_LIMIT) break;
+            setTraceStatus(tf('Шаг {v0}: загружаем {v1}', { v0: hop + 1, v1: short(address) }));
+            const d = await fetchExplorer(
+              `/api/explorer?network=${network}&action=address&q=${encodeURIComponent(address)}&mode=${bundle.mode || 'direct'}`,
+              {
+                signal: controller.signal,
+                timeoutMs: bundle.mode === 'extended' ? 68000 : 24000,
+              },
+            );
+            if (!alive.current || expandController.current !== controller) return;
+            fetched++;
+            visited.add(key);
+            merge(address, d);
+            onVisit(d.canonical_address || address, d);
+            known = [...known, ...(d.transfers || [])];
+          }
+          if (stopAt(address)) continue;
+          if (!chosen) chosen = outgoingAssets(network, known, address)[0]?.asset;
+          if (!chosen) continue;
+          for (const target of traceTargets(network, known, address, {
+            asset: chosen,
+            minAmount: min,
+            limit: TRACE_WIDTH,
+          }))
+            next.push(target.address);
+        }
+        reached += next.length;
+        frontier = [...new Map(next.map((a) => [addressKey(network, a), a])).values()];
+      }
+      setTraceStatus('');
+      if (!reached) setError(w('Ни один исходящий перевод не подошёл под настройки трассировки.'));
+      else if (fetched >= TRACE_FETCH_LIMIT)
+        setError(
+          tf('Трассировка остановлена после {v0} кошельков. Продолжите с более дальнего узла.', {
+            v0: TRACE_FETCH_LIMIT,
+          }),
+        );
+    } catch (e) {
+      if (alive.current && expandController.current === controller && !controller.signal.aborted)
+        setError((e as Error).message);
+    } finally {
+      if (alive.current && expandController.current === controller) {
+        setBusy('');
+        setTraceStatus('');
+      }
+    }
+  }
   const edges = useMemo(() => {
     const map = new Map<string, any>();
     for (const t of transfers) {
       const from = addressKey(network, t.from),
         to = addressKey(network, t.to);
       if (!nodes[from] || !nodes[to] || from === to) continue;
+      if (!visibleAt(t, timeRange)) continue;
       if (filter !== 'all' && t.kind !== 'token' && filter === 'token') continue;
       if (filter === 'native' && t.kind === 'token') continue;
       const id = from + '>' + to + ':' + t.asset;
@@ -279,7 +412,7 @@ export default function WalletGraph({
       map.set(id, e);
     }
     return [...map.values()].map((e) => ({ ...e, total: sum(e.items.map((t: Transfer) => t.amount)) }));
-  }, [transfers, nodes, filter, network]);
+  }, [transfers, nodes, filter, network, timeRange]);
   const [direction, setDirection] = useState('all');
   const focusedEdges = edges.filter(
     (e) => (direction !== 'in' && e.from === selected) || (direction !== 'out' && e.to === selected),
@@ -287,6 +420,9 @@ export default function WalletGraph({
   const focusedNodes = new Set([selected, ...focusedEdges.flatMap((e) => [e.from, e.to])]);
   const edge = edges.find((e) => e.id === edgeId),
     current = nodes[selected];
+  const selectedHints = hints.filter((h) => h.members.includes(selected)),
+    clusterMates = new Set(selectedHints.flatMap((h) => h.members).filter((id) => id !== selected));
+  const currentAssets = current ? outgoingAssets(network, transfers, current.address) : [];
   const currentTransfers: Transfer[] = [
     ...new Map(focusedEdges.flatMap((e) => e.items as Transfer[]).map((t: Transfer) => [t.id, t])).values(),
   ];
@@ -551,11 +687,14 @@ export default function WalletGraph({
                 const isRoot = n.id === canonical,
                   active = n.id === selected,
                   exchange = getExchangeLabel(network, n.address),
+                  bridge = getBridgeLabel(network, n.address),
                   color = isRoot
                     ? '#ab8afa'
-                    : edges.some((e) => e.from === n.id && e.to === canonical)
-                      ? '#e0b26b'
-                      : '#6fc5b1';
+                    : bridge
+                      ? '#e58f5a'
+                      : edges.some((e) => e.from === n.id && e.to === canonical)
+                        ? '#e0b26b'
+                        : '#6fc5b1';
                 return (
                   <g
                     key={n.id}
@@ -588,6 +727,11 @@ export default function WalletGraph({
                     }}
                   >
                     {active && <circle r="37" fill={color + '0e'} stroke={color + '60'} strokeDasharray="4 4" />}
+                    {clusterMates.has(n.id) && (
+                      <circle r="34" fill="none" stroke="#e0b26b" strokeWidth="1.4" strokeDasharray="2 3">
+                        <title>{w('Возможно, тот же владелец')}</title>
+                      </circle>
+                    )}
                     <circle
                       r={isRoot ? 29 : 25}
                       fill={isRoot ? '#493469' : '#1e2b41'}
@@ -618,6 +762,11 @@ export default function WalletGraph({
                     {isRoot && (
                       <text y="64" textAnchor="middle" className="node-sublabel">
                         {translate('Исходный кошелёк')}
+                      </text>
+                    )}
+                    {!isRoot && bridge && (
+                      <text y="64" textAnchor="middle" className="node-sublabel">
+                        {w('Мост')} → {NETWORK_NAMES[bridge.to] || bridge.to}
                       </text>
                     )}
                   </g>
@@ -675,6 +824,10 @@ export default function WalletGraph({
               <i className="legend-out" />
               {translate('Получатель')}
             </span>
+            <span>
+              <i className="legend-bridge" />
+              {w('Мост')}
+            </span>
           </div>
         </div>
         <aside className="graph-inspector">
@@ -726,6 +879,64 @@ export default function WalletGraph({
                 <Copy size={12} />
                 {translate('Скопировать адрес')}
               </button>
+              {getBridgeLabel(network, current.address) && (
+                <div className="graph-note bridge-note">
+                  <b>
+                    {w('Контракт моста')}: {getBridgeLabel(network, current.address)!.name}
+                  </b>
+                  <span>
+                    {w('Средства, отправленные сюда, обычно продолжают путь в сети')}{' '}
+                    {NETWORK_NAMES[getBridgeLabel(network, current.address)!.to] ||
+                      getBridgeLabel(network, current.address)!.to}
+                    . {w('Чтобы продолжить, найдите получателя в той сети.')}
+                  </span>
+                  <a
+                    className="graph-text-button"
+                    href={getBridgeLabel(network, current.address)!.source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {w('Источник метки')}
+                    <ArrowUpRight size={13} />
+                  </a>
+                </div>
+              )}
+              {selectedHints.map((h) => (
+                <div key={h.kind + (h.via || '')} className="graph-note cluster-note">
+                  <b>
+                    {h.kind === 'common-input'
+                      ? w('Тратились вместе в одной транзакции')
+                      : w('Общий первый отправитель средств')}
+                  </b>
+                  <span>
+                    {h.kind === 'common-input'
+                      ? w(
+                          'Эвристика общих входов: адреса могут принадлежать одному кошельку. CoinJoin нарушает это правило.',
+                        )
+                      : tf(
+                          'Первый загруженный входящий перевод этих кошельков пришёл от {v0}. Это подсказка, а не доказательство одного владельца.',
+                          { v0: label(h.via!) },
+                        )}
+                  </span>
+                  <ul>
+                    {h.members
+                      .filter((id) => id !== selected)
+                      .slice(0, 8)
+                      .map((id) => (
+                        <li key={id}>
+                          {nodes[id] ? (
+                            <button className="graph-text-button" onClick={() => focusNode(id)}>
+                              {label(nodes[id].address)}
+                            </button>
+                          ) : (
+                            <code>{short(id)}</code>
+                          )}
+                        </li>
+                      ))}
+                    {h.members.length > 9 && <li>+{h.members.length - 9}</li>}
+                  </ul>
+                </div>
+              ))}
               <div className="graph-direction" role="group" aria-label={w('Направление переводов')}>
                 {[
                   ['all', w('Все')],
@@ -787,6 +998,65 @@ export default function WalletGraph({
                   <X size={13} />
                 </button>
               )}
+              <div className="graph-trace">
+                <span className="graph-eyebrow">
+                  <Route size={13} /> {w('Проследить исходящие средства')}
+                </span>
+                <div className="graph-trace-fields">
+                  <label>
+                    {w('Шагов')}
+                    <select value={traceHops} onChange={(e) => setTraceHops(Number(e.target.value))}>
+                      {[1, 2, 3].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {currentAssets.length > 1 && (
+                    <label>
+                      {w('Актив')}
+                      <select
+                        value={currentAssets.some((a) => a.asset === traceAsset) ? traceAsset : currentAssets[0].asset}
+                        onChange={(e) => setTraceAsset(e.target.value)}
+                      >
+                        {currentAssets.map((a) => (
+                          <option key={a.asset} value={a.asset}>
+                            {a.symbol === 'TON' ? 'GRAM(TON)' : a.symbol}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    {w('Мин. сумма')}
+                    <input
+                      inputMode="decimal"
+                      value={traceMin}
+                      onChange={(e) => setTraceMin(e.target.value.replace(',', '.'))}
+                      placeholder="0"
+                    />
+                  </label>
+                </div>
+                <button
+                  className="graph-button"
+                  disabled={!!busy || bundle.history_loading}
+                  onClick={() => trace(current.address)}
+                >
+                  {busy && traceStatus ? <LoaderCircle size={14} className="spin" /> : <Route size={14} />}
+                  {w('Проследить')}
+                </button>
+                {traceStatus && (
+                  <p className="graph-instruction" role="status">
+                    {traceStatus}
+                  </p>
+                )}
+                <p className="graph-instruction">
+                  {tf('На каждом шаге идёт к {v0} крупнейшим получателям. Останавливается на биржах и мостах.', {
+                    v0: TRACE_WIDTH,
+                  })}
+                </p>
+              </div>
               <a
                 className="graph-text-button"
                 target="_blank"
@@ -805,6 +1075,37 @@ export default function WalletGraph({
           ) : null}
         </aside>
       </div>
+      {bounds && bounds.max > bounds.min && (
+        <div className="graph-timeline" role="group" aria-label={w('Фильтр по времени')}>
+          <span>{day(timeRange?.from ?? bounds.min)}</span>
+          <input
+            type="range"
+            aria-label={w('Показывать переводы с')}
+            min={bounds.min}
+            max={bounds.max}
+            step={Math.max(1, Math.round((bounds.max - bounds.min) / 200))}
+            value={timeRange?.from ?? bounds.min}
+            onChange={(e) => {
+              const from = Math.min(Number(e.target.value), timeRange?.to ?? bounds.max);
+              setTimeRange({ from, to: timeRange?.to ?? bounds.max });
+            }}
+          />
+          <input
+            type="range"
+            aria-label={w('Показывать переводы до')}
+            min={bounds.min}
+            max={bounds.max}
+            step={Math.max(1, Math.round((bounds.max - bounds.min) / 200))}
+            value={timeRange?.to ?? bounds.max}
+            onChange={(e) => {
+              const to = Math.max(Number(e.target.value), timeRange?.from ?? bounds.min);
+              setTimeRange({ from: timeRange?.from ?? bounds.min, to });
+            }}
+          />
+          <span>{day(timeRange?.to ?? bounds.max)}</span>
+          {timeRange && <button onClick={() => setTimeRange(null)}>{w('Всё время')}</button>}
+        </div>
+      )}
       <div className="graph-coverage">
         <span>{translate(bundle.coverage) || translate('Только переводы, возвращённые публичным API.')}</span>
         {limits && <b>{translate('Достигнут лимит 180 узлов.')}</b>}

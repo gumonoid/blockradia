@@ -50,6 +50,8 @@ import { mergeSolanaHistory } from '../lib/solana-history';
 import { fetchExplorer } from '../lib/explorer-client';
 import { largeTransfers, largeTransferRules } from '../lib/large-transfers';
 import { transactionSample, TRANSACTIONS_PER_PAGE } from '../lib/transaction-sample';
+import { mergeOlderHistory } from '../lib/history-pages';
+import ServerWakeNotice from '../components/explorer/ServerWakeNotice';
 import SeriesPlot from '../components/explorer/SeriesPlot';
 import type { FeeQuote } from '../lib/network-fees';
 import { MARKET_PERIODS, priceChange, balanceInUSD } from '../lib/market-data';
@@ -104,6 +106,8 @@ export default function Home() {
     [overview, setOverview] = useState<any>(null),
     [query, setQuery] = useState(''),
     [result, setResult] = useState<any>(null),
+    [olderLoading, setOlderLoading] = useState(false),
+    [olderError, setOlderError] = useState(''),
     [searching, setSearching] = useState(false),
     [notice, setNotice] = useState(''),
     [period, setPeriod] = useState('30Д'),
@@ -474,6 +478,30 @@ export default function Home() {
     const timer = setInterval(() => setElapsed(Math.floor((Date.now() - searchStarted.current) / 1000)), 500);
     return () => clearInterval(timer);
   }, [searching]);
+  useEffect(() => {
+    setOlderError('');
+  }, [result?.query]);
+  async function loadOlder() {
+    const current = result;
+    if (!current?.next_cursor || current.kind !== 'address' || olderLoading) return;
+    const address = current.query,
+      cursor = current.next_cursor;
+    setOlderLoading(true);
+    setOlderError('');
+    try {
+      const d = await fetchExplorer(
+        `/api/explorer?network=${network}&action=address&q=${encodeURIComponent(address)}&cursor=${encodeURIComponent(cursor)}`,
+        { timeoutMs: 30000 },
+      );
+      setResult((old: any) =>
+        old && old.query === address && old.next_cursor === cursor ? mergeOlderHistory(old, d) : old,
+      );
+    } catch (e) {
+      setOlderError((e as Error).message);
+    } finally {
+      setOlderLoading(false);
+    }
+  }
   async function search(value = query, kind?: string, mode = searchMode, back = false) {
     const q = value.trim();
     if (!q) {
@@ -694,7 +722,7 @@ export default function Home() {
   const stats = overview?.stats || {};
   const dateRequested = !!(tableFilters.from || tableFilters.to);
   const tableSource = dateRequested ? (dated?.key === dateKey ? dated : null) : result || overview;
-  const txs: Tx[] = transactionSample(tableSource?.transactions || []);
+  const txs: Tx[] = transactionSample(tableSource?.transactions || [], tableSource?.history_limit);
   const filtered = [...txs]
     .sort(
       (a, b) =>
@@ -1734,6 +1762,19 @@ export default function Home() {
                           `Показано ${Math.min(page * TRANSACTIONS_PER_PAGE + TRANSACTIONS_PER_PAGE, visibleTransactions.length)} из ${visibleTransactions.length} операций`,
                         )}
                   </span>
+                  {tableSource === result && result?.kind === 'address' && result?.next_cursor && view !== 'Блоки' && (
+                    <button className="load-older" disabled={olderLoading} onClick={loadOlder}>
+                      {olderLoading ? <RefreshCw size={13} className="spin" /> : null}
+                      {olderLoading
+                        ? translate('Загружаем более старые операции…')
+                        : translate('Загрузить более старые операции')}
+                    </button>
+                  )}
+                  {olderError && (
+                    <span className="load-older-error" role="alert">
+                      {translate(olderError)}
+                    </span>
+                  )}
                   <div>
                     <button
                       aria-label={translate('Предыдущая страница')}
@@ -1758,6 +1799,7 @@ export default function Home() {
               </section>
             </>
           )}
+          <ServerWakeNotice />
           <footer className="main-footer">
             <span>
               © {new Date().getFullYear()} BlockRadia <span className="footer-dot">·</span>

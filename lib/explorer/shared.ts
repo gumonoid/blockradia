@@ -35,6 +35,24 @@ export type Transfer = {
 };
 // Each operation has a shared deadline covering the queue, all retries and the response body.
 export const context = new AsyncLocalStorage<{ signal: AbortSignal }>();
+// Older-page cursor for address history, set per request in localExplorer.
+export const pageCursor = new AsyncLocalStorage<Record<string, any> | null>();
+export function readCursor(value: string): Record<string, any> {
+  if (value.length > 2000) throw Error('Invalid history cursor');
+  const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Error('Invalid history cursor');
+  return parsed;
+}
+export const writeCursor = (value: Record<string, any> | null) =>
+  value ? Buffer.from(JSON.stringify(value)).toString('base64url') : null;
+export const currentCursor = () => pageCursor.getStore() || null;
+export function withParams(url: string, params?: Record<string, any> | null) {
+  if (!params) return url;
+  const next = new URL(url);
+  for (const [key, value] of Object.entries(params))
+    if (typeof value === 'string' || typeof value === 'number') next.searchParams.set(key, String(value));
+  return next.href;
+}
 export const cache = new Map<string, { expires: number; value: any }>();
 export type InFlightOperation = { controller: AbortController; promise: Promise<any>; waiters: number };
 export const inFlight = new Map<string, InFlightOperation>();
