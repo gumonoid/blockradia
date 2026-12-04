@@ -10,22 +10,18 @@ import { useI18n, t as translate, getLocale } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowDownLeft,
   ArrowUpRight,
   ArrowRight,
   Box,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   Download,
   ExternalLink,
-  Globe,
   HelpCircle,
   Layers,
   LayoutDashboard,
-  Menu,
   Search,
   Settings,
   ShieldCheck,
@@ -35,7 +31,6 @@ import {
   Zap,
   RefreshCw,
   Command,
-  SlidersHorizontal,
   Bookmark,
   ChartNoAxesCombined,
   Clock,
@@ -59,165 +54,17 @@ import SeriesPlot from '../components/explorer/SeriesPlot';
 import type { FeeQuote } from '../lib/network-fees';
 import { MARKET_PERIODS, priceChange, balanceInUSD } from '../lib/market-data';
 import HistoryPanel, { type HistoryEntry } from '../components/explorer/HistoryPanel';
-type Tx = {
-  hash: string;
-  from?: { hash: string };
-  to?: { hash: string };
-  value?: string | number;
-  token_amount?: string;
-  token_symbol?: string;
-  timestamp?: string;
-  status?: string;
-  block_number?: number;
-  method?: string;
-};
-const chains = [
-  {
-    id: 'bitcoin',
-    name: 'Bitcoin',
-    symbol: 'BTC',
-    icon: '₿',
-    color: '#f7931a',
-    scan: 'https://blockstream.info',
-    example: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
-    dec: 8,
-  },
-  {
-    id: 'ethereum',
-    name: 'Ethereum',
-    symbol: 'ETH',
-    icon: '♦',
-    color: '#7982b6',
-    scan: 'https://etherscan.io',
-    example: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
-    dec: 18,
-  },
-  {
-    id: 'tron',
-    name: 'TRON',
-    symbol: 'TRX',
-    icon: '▽',
-    color: '#ef575b',
-    scan: 'https://tronscan.org/#',
-    example: 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7',
-    dec: 6,
-  },
-  {
-    id: 'solana',
-    name: 'Solana',
-    symbol: 'SOL',
-    icon: '≋',
-    color: '#8d60da',
-    scan: 'https://solscan.io',
-    example: 'So11111111111111111111111111111111111111112',
-    dec: 9,
-  },
-  {
-    id: 'ton',
-    name: 'GRAM(TON)',
-    symbol: 'GRAM(TON)',
-    icon: '◇',
-    color: '#349ed8',
-    scan: 'https://tonviewer.com',
-    example: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
-    dec: 9,
-  },
-  {
-    id: 'base',
-    name: 'Base',
-    symbol: 'ETH',
-    icon: '●',
-    color: '#3478f6',
-    scan: 'https://basescan.org',
-    example: '0x4200000000000000000000000000000000000006',
-    dec: 18,
-  },
-  {
-    id: 'arbitrum',
-    name: 'Arbitrum',
-    symbol: 'ETH',
-    icon: '⬡',
-    color: '#519acd',
-    scan: 'https://arbiscan.io',
-    example: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
-    dec: 18,
-  },
-  {
-    id: 'polygon',
-    name: 'Polygon',
-    symbol: 'POL',
-    icon: '∞',
-    color: '#a062e9',
-    scan: 'https://polygonscan.com',
-    example: '0x0000000000000000000000000000000000001010',
-    dec: 18,
-  },
-  {
-    id: 'optimism',
-    name: 'Optimism',
-    symbol: 'ETH',
-    icon: 'OP',
-    color: '#ef4d66',
-    scan: 'https://optimistic.etherscan.io',
-    example: '0x4200000000000000000000000000000000000006',
-    dec: 18,
-  },
-];
 
-const themes = [
-  ['light', 'Светлая'],
-  ['dark', 'Тёмная'],
-  ['black', 'Чёрная'],
-  ['forest', 'Тёмно-зелёная'],
-  ['ruby', 'Тёмно-рубиновая'],
-  ['cream', 'Кремовая'],
-];
-const DEFAULT_HEX_COLOR = '#8159cc';
-function normalizeHex(value: string) {
-  const digits = value.trim().replace(/^#/, '').toLowerCase();
-  if (/^[0-9a-f]{6}$/.test(digits)) return '#' + digits;
-  if (/^[0-9a-f]{3}$/.test(digits)) return '#' + [...digits].map((digit) => digit.repeat(2)).join('');
-  return null;
-}
-const short = (s?: string) => (s ? s.slice(0, 8) + '…' + s.slice(-6) : '—');
-const fmt = (v: unknown, d = 0) =>
-  v === null || v === undefined || v === '' || !Number.isFinite(Number(v))
-    ? '—'
-    : Number(v).toLocaleString(getLocale(), { maximumFractionDigits: d });
-function TransactionTime({ value }: { value?: string }) {
-  const date = value ? new Date(value) : null;
-  return date && Number.isFinite(date.getTime()) ? (
-    <time dateTime={date.toISOString()} title={date.toISOString()}>
-      {date.toLocaleString(getLocale(), {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        timeZoneName: 'short',
-      })}
-    </time>
-  ) : (
-    <span>—</span>
-  );
-}
-function PriceChange({ value, period }: { value: number | null; period: string }) {
-  return value === null ? null : (
-    <span
-      className={'price-change ' + (value > 0 ? 'price-positive' : value < 0 ? 'price-negative' : 'price-neutral')}
-      title={translate('Изменение за период') + ' ' + translate(period)}
-    >
-      {value > 0 ? '+' : ''}
-      {value.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%{' '}
-      <span>· {translate(period)}</span>
-    </span>
-  );
-}
+import { chains, type Tx } from '../components/explorer/chains';
+import { short, fmt, TransactionTime, PriceChange } from '../components/explorer/format';
+import { useTheme } from '../components/explorer/useTheme';
+import SettingsModal from '../components/explorer/SettingsModal';
+import NetworkSwitcher from '../components/explorer/NetworkSwitcher';
+import WorkspaceTabs from '../components/explorer/WorkspaceTabs';
+import { useWorkspace } from '../components/explorer/useWorkspace';
+import NetworkPanel from '../components/explorer/NetworkPanel';
 export default function Home() {
   const [drawer, setDrawer] = useState<{ network: string; hash: string } | null>(null);
-  const [workspaceTabs, setWorkspaceTabs] = useState<any[]>([]);
-  const graphSnapshots = useRef<Record<string, any>>({});
   const [tableFilters, setTableFilters] = useState<TableFilters>(defaultFilters);
   const [pendingProject, setPendingProject] = useState<any>(null);
   useEffect(() => {
@@ -249,7 +96,7 @@ export default function Home() {
     [dateError, setDateError] = useState('');
   const refreshBusy = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
-  const { language, setLanguage } = useI18n();
+  const { language } = useI18n();
   const words = (en: string, ru: string, zh: string) => (language === 'ru' ? ru : language === 'zh' ? zh : en);
   const [network, setNetwork] = useState('bitcoin'),
     [view, setView] = useState('Обзор'),
@@ -277,31 +124,6 @@ export default function Home() {
     [searchStage, setSearchStage] = useState(''),
     [elapsed, setElapsed] = useState(0),
     [searchMode] = useState('extended');
-  const [theme, setTheme] = useState('light');
-  const [networkOpen, setNetworkOpen] = useState(false);
-  const networkMenu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!networkOpen) return;
-    const outside = (e: PointerEvent) => {
-        if (!networkMenu.current?.contains(e.target as Node)) setNetworkOpen(false);
-      },
-      key = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          setNetworkOpen(false);
-        }
-      };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', key, true);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', key, true);
-    };
-  }, [networkOpen]);
-  const [hexColor, setHexColor] = useState(DEFAULT_HEX_COLOR);
-  const [hexInput, setHexInput] = useState(DEFAULT_HEX_COLOR);
-  const [hexError, setHexError] = useState(false);
   const [chartStyle, setChartStyle] = useState('line');
   const [feeQuote, setFeeQuote] = useState<FeeQuote | null>(null),
     [feesLoading, setFeesLoading] = useState(true),
@@ -318,54 +140,9 @@ export default function Home() {
     search(previous.q, previous.kind, searchMode, true);
   }
   useEffect(() => {
-    try {
-      const raw = investigationStorage.getItem('blockradia-theme');
-      let saved = raw;
-      try {
-        saved = JSON.parse(raw ?? 'null');
-      } catch {
-        /* Read older plain-string preferences. */
-      }
-      const savedColor: unknown = JSON.parse(investigationStorage.getItem('blockradia-hex-color') ?? 'null');
-      const color = typeof savedColor === 'string' ? normalizeHex(savedColor) : null;
-      if (color) setHexColor(color);
-      if (saved && (themes.some(([id]) => id === saved) || (saved === 'hex' && color))) setTheme(saved);
-    } catch {}
-  }, []);
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme === 'light' || theme === 'cream' ? 'light' : 'dark';
-    if (theme === 'hex') {
-      root.style.setProperty('--hex-base', hexColor);
-      setHexInput(hexColor);
-    } else {
-      root.style.removeProperty('--hex-base');
-      const background = getComputedStyle(root).getPropertyValue('--bg');
-      setHexInput(normalizeHex(background) ?? DEFAULT_HEX_COLOR);
-    }
-    setHexError(false);
-  }, [theme, hexColor]);
-  useEffect(() => {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
   }, [language]);
-  function chooseTheme(value: string) {
-    setTheme(value);
-    persist('blockradia-theme', value);
-  }
-  function applyHexTheme() {
-    const color = normalizeHex(hexInput);
-    if (!color) {
-      setHexError(true);
-      return;
-    }
-    setHexColor(color);
-    setHexInput(color);
-    setHexError(false);
-    setTheme('hex');
-    persist('blockradia-hex-color', color);
-    persist('blockradia-theme', 'hex');
-  }
+  const themeState = useTheme(persist);
   const input = useRef<HTMLInputElement>(null),
     requestId = useRef(0),
     marketId = useRef(0),
@@ -508,14 +285,6 @@ export default function Home() {
     refreshMarket();
   }, [network, period]);
   useEffect(() => {
-    if (result?.kind !== 'address') return;
-    const id = result.workspaceId || network + ':' + result.query;
-    setWorkspaceTabs((old) => {
-      const row = { id, network, result };
-      return old.some((t) => t.id === id) ? old.map((t) => (t.id === id ? row : t)) : [...old, row].slice(-8);
-    });
-  }, [network, result]);
-  useEffect(() => {
     const focus = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       document.querySelectorAll('[data-wallet]').forEach((element) => {
@@ -532,31 +301,16 @@ export default function Home() {
     setDrawer({ hash, network: n });
   }
   const displayNames = { ...result?.graphSnapshot?.names, ...names };
-  function openWorkspaceTab(row: any) {
-    const snapshot = graphSnapshots.current[row.id] || row.result.graphSnapshot || {};
-    restoreProject({
-      ...snapshot,
-      network: row.network,
-      root: row.result.query,
-      bundle: row.result,
-      names: row.result.graphSnapshot?.names,
-      workspaceId: row.id,
-    });
-  }
-  function closeWorkspaceTab(id: string) {
-    const remaining = workspaceTabs.filter((t) => t.id !== id);
-    setWorkspaceTabs(remaining);
-    delete graphSnapshots.current[id];
-    if (result?.kind === 'address' && (result.workspaceId || network + ':' + result.query) === id) {
-      if (remaining.length) openWorkspaceTab(remaining.at(-1));
-      else {
-        cancelSearch();
-        setResult(null);
-        setQuery('');
-      }
-    }
-  }
-
+  const { workspaceTabs, graphSnapshots, openWorkspaceTab, closeWorkspaceTab } = useWorkspace({
+    network,
+    result,
+    restoreProject,
+    clearResult: () => {
+      cancelSearch();
+      setResult(null);
+      setQuery('');
+    },
+  });
   const historyAddress = result?.kind === 'address' ? result.query : '';
   const dateKey = network + ':' + historyAddress + ':' + tableFilters.from + ':' + tableFilters.to + ':' + dateRevision;
   useEffect(() => {
@@ -1159,50 +913,7 @@ export default function Home() {
           <a className="topbar-brand" href="/" aria-label="BlockRadia">
             blockradia<span className="brand-dot">.</span>
           </a>
-          <div className="network-switcher" ref={networkMenu}>
-            <button
-              type="button"
-              className="network-trigger"
-              aria-haspopup="listbox"
-              aria-expanded={networkOpen}
-              aria-label={translate('Сеть поиска') + ': ' + chain.name}
-              onClick={() => setNetworkOpen((v) => !v)}
-            >
-              <span className="coin" style={{ color: chain.color, background: chain.color + '1c' }}>
-                {chain.icon}
-              </span>
-              <span className="network-trigger-text">
-                <small>{words('Network', 'Сеть', '网络')}</small>
-                <b>{chain.name}</b>
-              </span>
-              <ChevronDown size={15} />
-            </button>
-            {networkOpen && (
-              <div className="network-menu" role="listbox" aria-label={translate('Сеть поиска')}>
-                {chains.map((c) => (
-                  <button
-                    key={c.id}
-                    role="option"
-                    aria-selected={network === c.id}
-                    className={network === c.id ? 'side-chain selected' : 'side-chain'}
-                    onClick={() => {
-                      setNetwork(c.id);
-                      setNetworkOpen(false);
-                    }}
-                  >
-                    <span className="coin tiny" style={{ color: c.color, background: c.color + '1c' }}>
-                      {c.icon}
-                    </span>
-                    <span className="side-chain-name">
-                      {c.name}
-                      <small>{c.symbol}</small>
-                    </span>
-                    {network === c.id && <Check size={14} />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <NetworkSwitcher network={network} setNetwork={setNetwork} />
           <form
             className="search-box"
             onSubmit={(e) => {
@@ -1257,41 +968,13 @@ export default function Home() {
           </div>
         </header>
         {workspaceTabs.length > 0 && (
-          <div
-            className="workspace-tabs"
-            role="group"
-            aria-label={language === 'ru' ? 'Открытые кошельки' : language === 'zh' ? '已打开的钱包' : 'Open wallets'}
-          >
-            {workspaceTabs.map((row) => {
-              const c = chains.find((c) => c.id === row.network);
-              return (
-                <div
-                  key={row.id}
-                  className={
-                    result?.query && (result.workspaceId || network + ':' + result.query) === row.id ? 'active' : ''
-                  }
-                >
-                  <button onClick={() => openWorkspaceTab(row)} title={row.result.query}>
-                    <span className="tab-coin" style={{ color: c?.color }}>
-                      {c?.icon}
-                    </span>
-                    {row.result.workspaceName ||
-                      names[aliasKey(row.network, row.result.query)] ||
-                      short(row.result.query)}
-                  </button>
-                  <button
-                    aria-label={
-                      (language === 'ru' ? 'Закрыть вкладку ' : language === 'zh' ? '关闭标签 ' : 'Close tab ') +
-                      row.result.query
-                    }
-                    onClick={() => closeWorkspaceTab(row.id)}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <WorkspaceTabs
+            workspaceTabs={workspaceTabs}
+            activeId={result?.query ? result.workspaceId || network + ':' + result.query : ''}
+            names={names}
+            openWorkspaceTab={openWorkspaceTab}
+            closeWorkspaceTab={closeWorkspaceTab}
+          />
         )}
         <main>
           {drawer && (
@@ -1641,76 +1324,17 @@ export default function Home() {
             <>
               {showOverview && (
                 <div className="overview-grid">
-                  <section className="network-panel">
-                    <div className="network-panel-top">
-                      <span className="hero-coin" style={{ color: chain.color, background: chain.color + '1c' }}>
-                        {chain.icon}
-                      </span>
-                      <div>
-                        <h2>
-                          {chain.name} <span>{translate('Mainnet')}</span>
-                        </h2>
-                      </div>
-                    </div>
-                    <div className="network-price">
-                      <small>
-                        {translate('Цена')} {chain.symbol}
-                      </small>
-                      <strong>
-                        {market?.price
-                          ? '$' + fmt(market.price, chain.symbol === 'TRX' || chain.symbol === 'POL' ? 5 : 2)
-                          : marketLoading
-                            ? '…'
-                            : translate('Недоступна')}
-                      </strong>
-                      <PriceChange value={percentChange} period={period} />
-                      <span className="network-price-source">
-                        {market?.updated_at
-                          ? (market.source_name || 'DefiLlama') +
-                            ' · ' +
-                            new Date(market.updated_at).toLocaleTimeString(getLocale(), { timeZoneName: 'short' })
-                          : translate('Рыночные данные из интернета')}
-                      </span>
-                    </div>
-                    <div className="network-fees" aria-live="polite">
-                      {feeQuote ? (
-                        feeQuote.metrics.map((metric) => (
-                          <div className="network-facts" key={metric.label}>
-                            <span>{translate(metric.label)}</span>
-                            <b>
-                              {fmt(metric.value, 9)} {metric.unit === 'TON' ? 'GRAM(TON)' : metric.unit}
-                            </b>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="network-facts">
-                          <span>{translate('Комиссия сети')}</span>
-                          <b>{translate(feesLoading ? 'Загружаем…' : 'Недоступно')}</b>
-                        </div>
-                      )}
-                      {feeQuote && (
-                        <>
-                          <p className="fee-description">{translate(feeQuote.description)}</p>
-                          <div className="fee-provenance">
-                            <a href={feeQuote.source} target="_blank" rel="noreferrer">
-                              {feeQuote.source_name}
-                              <ExternalLink size={10} />
-                            </a>
-                            <span>{feesLoading ? '…' : <TransactionTime value={feeQuote.updated_at} />}</span>
-                          </div>
-                        </>
-                      )}
-                      {feesError && <small className="fee-error">{translate(feesError)}</small>}
-                    </div>
-                    <div className="network-facts">
-                      <span>{translate('Источник данных')}</span>
-                      <b>{overview?.source_name || translate('Подключение…')}</b>
-                    </div>
-                    <a className="network-link" href={chain.scan} target="_blank" rel="noreferrer">
-                      {translate('Официальный обозреватель')}
-                      <ArrowUpRight size={16} />
-                    </a>
-                  </section>
+                  <NetworkPanel
+                    chain={chain}
+                    market={market}
+                    marketLoading={marketLoading}
+                    percentChange={percentChange}
+                    period={period}
+                    feeQuote={feeQuote}
+                    feesLoading={feesLoading}
+                    feesError={feesError}
+                    sourceName={overview?.source_name}
+                  />
                   <div className="metrics">
                     {metricCards.map((m, i) => (
                       <div className="metric" key={i}>
@@ -2194,134 +1818,7 @@ export default function Home() {
         </div>
       )}
       {settings && (
-        <div className="modal-backdrop" onClick={() => setSettings(false)}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={translate('Настройки и источники')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="section-heading">
-              <h2>{translate('Настройки и источники')}</h2>
-              <button className="icon-button" aria-label={translate('Закрыть')} onClick={() => setSettings(false)}>
-                <X size={20} />
-              </button>
-            </div>
-            <p>{translate('BlockRadia читает публичные сети. Подпись и подключение кошелька не требуются.')}</p>
-            <a className="setting-row" href={privateInvestigation ? './' : './?private=1'}>
-              {privateInvestigation
-                ? language === 'ru'
-                  ? 'Завершить приватное расследование'
-                  : language === 'zh'
-                    ? '结束隐私调查'
-                    : 'End private investigation'
-                : language === 'ru'
-                  ? 'Начать приватное расследование'
-                  : language === 'zh'
-                    ? '开始隐私调查'
-                    : 'Start private investigation'}
-            </a>
-            <label className="setting-row language-setting">
-              <strong>{translate('Язык интерфейса')}</strong>
-              <select
-                aria-label={translate('Язык интерфейса')}
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as 'ru' | 'en' | 'zh')}
-              >
-                <option value="ru">Русский</option>
-                <option value="en">English</option>
-                <option value="zh">简体中文</option>
-              </select>
-            </label>
-            <fieldset className="theme-picker">
-              <legend>{translate('Тема оформления')}</legend>
-              <div>
-                {themes.map(([id, label]) => (
-                  <button type="button" key={id} aria-pressed={theme === id} onClick={() => chooseTheme(id)}>
-                    <span className={`theme-swatch swatch-${id}`} />
-                    {translate(label)}
-                    {theme === id && <Check size={14} />}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <form
-              className="hex-theme"
-              onSubmit={(event) => {
-                event.preventDefault();
-                applyHexTheme();
-              }}
-            >
-              <fieldset>
-                <legend>{translate('Оформление по HEX')}</legend>
-                <p>{translate('Цвет задаёт оттенок фона, панелей и акцентов.')}</p>
-                <label htmlFor="theme-hex">{translate('Цвет HEX')}</label>
-                <div className="hex-theme-controls">
-                  <input
-                    id="theme-hex"
-                    value={hexInput}
-                    placeholder={DEFAULT_HEX_COLOR}
-                    spellCheck={false}
-                    aria-invalid={hexError}
-                    aria-describedby={hexError ? 'theme-hex-error' : undefined}
-                    onChange={(event) => {
-                      setHexInput(event.target.value);
-                      setHexError(false);
-                    }}
-                  />
-                  <input
-                    type="color"
-                    aria-label={translate('Выбрать цвет')}
-                    value={normalizeHex(hexInput) ?? hexColor}
-                    onChange={(event) => {
-                      setHexInput(event.target.value);
-                      setHexError(false);
-                    }}
-                  />
-                  <button type="submit" className="primary-button">
-                    {translate('Применить HEX')}
-                    {theme === 'hex' && normalizeHex(hexInput) === hexColor && <Check size={14} aria-hidden="true" />}
-                  </button>
-                </div>
-                {hexError && (
-                  <p id="theme-hex-error" role="alert">
-                    {translate('Введите HEX из 3 или 6 символов, например #8159cc.')}
-                  </p>
-                )}
-              </fieldset>
-            </form>
-            <label className="setting-row">
-              <div>
-                <strong>{translate('Автообновление')}</strong>
-                <small>{translate('Раз в 60 секунд, пока страница открыта')}</small>
-              </div>
-              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-            </label>
-            <div className="source-info">
-              <h3>{translate('Интернет-источники')}</h3>
-              <p>
-                {translate(
-                  'Цены и история цены — Kraken / DefiLlama. EVM — Blockscout / Alchemy / публичные RPC; TRON — TronGrid; Solana — Mainnet RPC; GRAM(TON) — TON Center.',
-                )}
-              </p>
-              <p>
-                {translate(
-                  'История и граф используют реальные переводы, возвращённые источниками. Объём выборки указан под графом. Никнеймы — ваши локальные подписи, а не установленные владельцы. Граф не доказывает связь между владельцами кошельков.',
-                )}
-              </p>
-              <p>
-                {translate(
-                  'При сбое одного источника другие данные продолжают загружаться. Демонстрационные данные отключены. Публичные API могут ограничивать частоту запросов.',
-                )}
-              </p>
-            </div>
-            <button className="primary-button" onClick={() => setSettings(false)}>
-              {translate('Готово')}
-              <Check size={16} />
-            </button>
-          </section>
-        </div>
+        <SettingsModal onClose={() => setSettings(false)} auto={auto} setAuto={setAuto} themeState={themeState} />
       )}
     </div>
   );
