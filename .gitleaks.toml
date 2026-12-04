@@ -1,0 +1,7 @@
+# Default Gitleaks rules plus an allowlist for fake keys in test fixtures.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake API keys used as test fixtures"
+paths = ['''^tests/security\.test\.mjs$''', '''^tests/archive-history\.test\.mjs$''']
