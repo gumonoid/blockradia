@@ -17,7 +17,9 @@
     "dist:mac": "npm run build && npm --prefix desktop run package:mac",
     "dist:linux": "npm run build && npm --prefix desktop run package:linux",
     "bot:start": "node --experimental-strip-types bot/start.mjs",
-    "bot:test": "node --experimental-strip-types --test tests/telegram-bot.test.mjs"
+    "bot:test": "node --experimental-strip-types --test tests/telegram-bot.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",
