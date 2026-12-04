@@ -15,8 +15,6 @@
     "unmatchedBrand": 38,
     "invalidAddress": 7
   },
-  "conflictsExcluded": [
-    "ethereum:0x61189da79177950a7272c88c6058b96d4bcd6be2"
-  ],
+  "conflictsExcluded": ["ethereum:0x61189da79177950a7272c88c6058b96d4bcd6be2"],
   "checkedAt": "2026-11-02"
 }

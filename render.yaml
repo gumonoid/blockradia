@@ -9,4 +9,4 @@ services:
       - key: BLOCKSCOUT_API_KEY
         sync: false
       - key: TRUST_PROXY
-        value: "true"
+        value: 'true'

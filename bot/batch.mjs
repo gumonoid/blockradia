@@ -21,5 +21,5 @@ export async function processBatch(updates, handle, checkpoint) {
       }
     }
   }
-  await Promise.all(Array.from({length: Math.min(4, groups.size)}, worker));
+  await Promise.all(Array.from({ length: Math.min(4, groups.size) }, worker));
 }
