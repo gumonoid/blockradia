@@ -1742,3 +1742,94 @@ details.aml-block > summary {
     padding-bottom: calc(90px + var(--telegram-inset-bottom, 0px));
   }
 }
+
+/* Investigation tools: timeline, bridges, ownership hints, tracing */
+.legend-bridge {
+  background: #e58f5a;
+}
+.graph-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 12px;
+}
+.graph-timeline input[type='range'] {
+  flex: 1 1 140px;
+  min-width: 100px;
+  accent-color: var(--accent);
+}
+.graph-timeline span {
+  min-width: 84px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.graph-timeline button {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.graph-note {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.graph-note b {
+  font-weight: 600;
+}
+.graph-note ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.bridge-note {
+  border-color: #e58f5a80;
+}
+.cluster-note {
+  border-color: #e0b26b80;
+}
+.graph-trace {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.graph-trace .graph-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.graph-trace-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.graph-trace-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.graph-trace-fields select,
+.graph-trace-fields input {
+  min-height: 32px;
+  min-width: 64px;
+  max-width: 120px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 8px;
+}

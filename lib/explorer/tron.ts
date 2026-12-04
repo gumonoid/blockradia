@@ -1,5 +1,16 @@
 import type { Transfer } from './shared.ts';
-import { context, pause, read, iso, units, transfer, activity } from './shared.ts';
+import {
+  context,
+  pause,
+  read,
+  iso,
+  units,
+  transfer,
+  activity,
+  currentCursor,
+  writeCursor,
+  withParams,
+} from './shared.ts';
 export async function tronAddress(v?: string): Promise<string> {
   if (!v) return '';
   if (v.startsWith('T')) return v;
@@ -117,9 +128,24 @@ export async function tron(action: string, q: string) {
   }
   const [d, h, tokens] = await Promise.allSettled([
     tronNode('/wallet/getaccount', { address: q, visible: true }),
-    tronHistory(base + `/v1/accounts/${q}/transactions?limit=100&only_confirmed=true`),
-    tronHistory(base + `/v1/accounts/${q}/transactions/trc20?limit=100&only_confirmed=true`),
+    ...[
+      ['native', '/transactions'],
+      ['token', '/transactions/trc20'],
+    ].map(([kind, path]) => {
+      const older = currentCursor();
+      if (older && typeof older[kind] !== 'string') return Promise.resolve({ data: [], meta: {} } as any);
+      return tronHistory(
+        withParams(
+          base + `/v1/accounts/${q}${path}?limit=100&only_confirmed=true`,
+          older ? { fingerprint: older[kind] } : null,
+        ),
+      );
+    }),
   ]);
+  const tronNext = {
+    native: h.status === 'fulfilled' && !h.value._reduced ? h.value.meta?.fingerprint : undefined,
+    token: tokens.status === 'fulfilled' && !tokens.value._reduced ? tokens.value.meta?.fingerprint : undefined,
+  };
   if (d.status === 'rejected' && h.status === 'rejected' && tokens.status === 'rejected')
     throw Error('Источники TRON временно недоступны. Повторите загрузку.');
   const transactions = h.status === 'fulfilled' ? await Promise.all(h.value.data.map((t: any) => tronTx(t))) : [];
@@ -175,6 +201,7 @@ export async function tron(action: string, q: string) {
     canonical_address: q,
     source: base,
     source_name: 'TronGrid',
+    next_cursor: tronNext.native || tronNext.token ? writeCursor(tronNext) : null,
     coverage: 'До 100 последних TRX операций и 100 TRC-20 переводов. Не полная история.',
     partial_history: h.status === 'rejected' || tokens.status === 'rejected',
     history_error:

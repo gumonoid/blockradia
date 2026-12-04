@@ -1,5 +1,5 @@
 import type { Transfer } from './shared.ts';
-import { context, read, iso, transfer, activity } from './shared.ts';
+import { context, read, iso, transfer, activity, currentCursor, writeCursor } from './shared.ts';
 export function tonRaw(q: string) {
   if (/^-?\d:[0-9a-fA-F]{64}$/.test(q)) return q.toLowerCase();
   if (!/^[A-Za-z0-9_-]{48}$/.test(q)) throw Error('Неверный адрес TON');
@@ -126,11 +126,12 @@ export function mergeTonJettons(bundle: ReturnType<typeof tonBundle>, jettons: a
   if (missingMetadata) warnings.push('Some Jetton transfers are missing token precision and could not be displayed.');
   return warnings;
 }
-export async function tonJettons(raw: string, range?: { from: number; to: number }) {
+export async function tonJettons(raw: string, range?: { from: number; to: number }, offset = 0) {
   const query = new URLSearchParams({
     owner_address: raw,
     limit: '100',
     sort: 'desc',
+    ...(offset ? { offset: String(offset) } : {}),
     ...(range ? { start_utime: String(range.from), end_utime: String(range.to) } : {}),
   });
   return read('https://toncenter.com/api/v3/jetton/transfers?' + query, undefined, {
@@ -161,11 +162,18 @@ export async function ton(action: string, q: string) {
     if (!bundle.transactions.length) throw Error('Транзакция TON не найдена');
     return { data: bundle.transactions[0], ...bundle, source: base, source_name: 'TON Center' };
   }
-  const raw = tonRaw(q);
+  const raw = tonRaw(q),
+    offset = Math.min(5000, Math.max(0, Math.floor(Number(currentCursor()?.offset) || 0)));
   const [a, d, jettons] = await Promise.all([
     tonBalance(raw),
-    read(base + '/transactions?account=' + encodeURIComponent(raw) + '&limit=100&sort=desc'),
-    tonJettons(raw),
+    read(
+      base +
+        '/transactions?account=' +
+        encodeURIComponent(raw) +
+        '&limit=100&sort=desc' +
+        (offset ? '&offset=' + offset : ''),
+    ),
+    tonJettons(raw, undefined, offset),
   ]);
   const account = a.data;
   const bundle = tonBundle(d);
@@ -176,6 +184,10 @@ export async function ton(action: string, q: string) {
     canonical_address: raw,
     source: base,
     source_name: 'TON Center',
+    next_cursor:
+      offset + 100 <= 5000 && ((d.transactions?.length || 0) >= 100 || (jettons?.jetton_transfers?.length || 0) >= 100)
+        ? writeCursor({ offset: offset + 100 })
+        : null,
     warnings,
     partial_history: warnings.length > 0,
     coverage: 'Up to 100 recent native transactions and 100 recent Jetton transfers from TON Center.',

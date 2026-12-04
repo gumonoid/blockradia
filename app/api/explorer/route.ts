@@ -13,6 +13,8 @@ import {
   read,
   optionalRead,
   validAddress,
+  pageCursor,
+  readCursor,
 } from '../../../lib/explorer/shared.ts';
 import { market } from '../../../lib/explorer/market.ts';
 import { evm } from '../../../lib/explorer/evm.ts';
@@ -39,6 +41,7 @@ export async function localExplorer(request: Request) {
     q = (u.searchParams.get('q') || '').trim(),
     extended = n === 'solana' && u.searchParams.get('mode') === 'extended',
     before = u.searchParams.get('before') || '',
+    cursorText = u.searchParams.get('cursor') || '',
     retry = (u.searchParams.get('retry') || '').split(',').filter(Boolean);
   if (action === 'aml-address') {
     if (!Object.hasOwn(COINS, n) || !validAddress(n, q))
@@ -97,6 +100,16 @@ export async function localExplorer(request: Request) {
   )
     return Response.json({ error: 'Неверный список транзакций для повтора' }, { status: 400 });
   if (!Object.hasOwn(COINS, n)) return Response.json({ error: 'Неизвестная сеть' }, { status: 400 });
+  let cursor: Record<string, any> | null = null;
+  if (cursorText) {
+    if (action !== 'address' || n === 'solana')
+      return Response.json({ error: 'Курсор истории поддерживается только для адресов' }, { status: 400 });
+    try {
+      cursor = readCursor(cursorText);
+    } catch {
+      return Response.json({ error: 'Неверный курсор истории' }, { status: 400 });
+    }
+  }
   if (!['overview', 'market', 'balance', 'address', 'transaction', 'fees'].includes(action))
     return Response.json({ error: 'Неизвестный запрос' }, { status: 400 });
   if (['address', 'balance'].includes(action) && !validAddress(n, q))
@@ -113,6 +126,7 @@ export async function localExplorer(request: Request) {
           action,
           ...(['address', 'balance', 'transaction'].includes(action) ? [q] : []),
           ...(n === 'solana' && action === 'address' ? [extended, retry.length ? '' : before, retry] : []),
+          ...(cursorText ? [cursorText] : []),
         ],
   );
   try {
@@ -133,21 +147,23 @@ export async function localExplorer(request: Request) {
               ? 35000
               : 14000,
       () =>
-        action === 'fees'
-          ? networkFees(n, read)
-          : n === 'bitcoin' && action !== 'market'
-            ? bitcoin(action, q)
-            : action === 'balance'
-              ? balanceOnly(n, q)
-              : action === 'market'
-                ? market(n, period)
-                : EVM[n]
-                  ? evm(n, action, q)
-                  : n === 'tron'
-                    ? tron(action, q)
-                    : n === 'ton'
-                      ? ton(action, q)
-                      : solana(action, q, extended, before, retry),
+        pageCursor.run(cursor, () =>
+          action === 'fees'
+            ? networkFees(n, read)
+            : n === 'bitcoin' && action !== 'market'
+              ? bitcoin(action, q)
+              : action === 'balance'
+                ? balanceOnly(n, q)
+                : action === 'market'
+                  ? market(n, period)
+                  : EVM[n]
+                    ? evm(n, action, q)
+                    : n === 'tron'
+                      ? tron(action, q)
+                      : n === 'ton'
+                        ? ton(action, q)
+                        : solana(action, q, extended, before, retry),
+        ),
       u.searchParams.get('refresh') === '1' && action !== 'market',
       request.signal,
     );

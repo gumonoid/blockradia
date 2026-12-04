@@ -1,5 +1,5 @@
 import type { Transfer } from './shared.ts';
-import { read, iso, transfer } from './shared.ts';
+import { read, iso, transfer, currentCursor, writeCursor } from './shared.ts';
 export async function bitcoinDateHistory(
   start: number,
   end: number,
@@ -251,13 +251,17 @@ export async function bitcoin(action: string, q: string) {
     is_contract: false,
   };
   if (action === 'balance') return { ...source, data, canonical_address: q };
-  let history = await get('/address/' + encodeURIComponent(q) + '/txs'),
-    incomplete = false;
-  for (let page = 0; page < 3 && history.length < 100; page++) {
+  const afterValue = currentCursor()?.after,
+    after = typeof afterValue === 'string' && /^[0-9a-f]{64}$/.test(afterValue) ? afterValue : '';
+  let history = await get('/address/' + encodeURIComponent(q) + (after ? '/txs/chain/' + after : '/txs')),
+    incomplete = false,
+    exhausted = after ? history.length < 25 : false;
+  for (let page = 0; page < 3 && history.length < 100 && !exhausted; page++) {
     const last = history.filter((t: any) => t.status.confirmed).at(-1);
     if (!last) break;
     try {
       const older = await get('/address/' + encodeURIComponent(q) + '/txs/chain/' + encodeURIComponent(last.txid));
+      if (older.length < 25) exhausted = true;
       if (!older.length) break;
       const merged = [...new Map([...history, ...older].map((t: any) => [t.txid, t])).values()];
       if (merged.length === history.length) break;
@@ -267,13 +271,19 @@ export async function bitcoin(action: string, q: string) {
       break;
     }
   }
-  const bundle = pack(history.slice(0, 100), q);
+  const page = history.slice(0, 100),
+    bundle = pack(page, q);
   await stamp(bundle.transactions);
+  const lastConfirmed = page.filter((t: any) => t.status.confirmed).at(-1);
   return {
     ...source,
     data,
     canonical_address: q,
     ...bundle,
+    next_cursor:
+      !exhausted && !incomplete && lastConfirmed && page.length >= 25
+        ? writeCursor({ after: lastConfirmed.txid })
+        : null,
     warnings: incomplete ? ['Some Bitcoin history pages could not be loaded.'] : [],
     coverage:
       'Up to 100 recent confirmed and pending transactions. Graph shows outputs of single-input-address transactions; multi-party UTXO transactions are omitted to avoid inferred attribution.',
