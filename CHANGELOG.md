@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.7
+
+- Drag and throw wallets in the graph: nodes bounce off each other, never overlap and come to rest. Pinned nodes stay in place.
 - Load older operations beyond the first 100 for EVM networks indexed by Blockscout, Bitcoin, TRON and TON (up to 1,000 rows). Requires the updated shared API.
 - Explain long waits while the shared data server wakes up after inactivity.
 - Label canonical Arbitrum, OP Mainnet, Base, Polygon PoS and Across bridge contracts on the graph and point to the destination network.
