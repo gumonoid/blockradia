@@ -16,6 +16,7 @@ import {
   visibleAt,
 } from '../../lib/graph-analysis';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { stepPhysics, type Velocity } from '../../lib/graph-physics';
 import {
   ArrowUpRight,
   Check,
@@ -150,7 +151,12 @@ export default function WalletGraph({
     alive = useRef(true),
     drag = useRef<any>(null),
     panel = useRef<HTMLDivElement>(null),
-    expandController = useRef<AbortController | null>(null);
+    expandController = useRef<AbortController | null>(null),
+    velocities = useRef<Record<string, Velocity>>({}),
+    frame = useRef(0),
+    lastFrame = useRef(0),
+    nodesRef = useRef<Record<string, Node>>({}),
+    pinnedRef = useRef<string[]>([]);
   const [nodes, setNodes] = useState<Record<string, Node>>(bundle.graphSnapshot?.nodes || {}),
     [transfers, setTransfers] = useState<Transfer[]>(bundle.graphSnapshot?.transfers || []),
     [selected, setSelected] = useState(canonical),
@@ -426,6 +432,42 @@ export default function WalletGraph({
   const currentTransfers: Transfer[] = [
     ...new Map(focusedEdges.flatMap((e) => e.items as Transfer[]).map((t: Transfer) => [t.id, t])).values(),
   ];
+  nodesRef.current = nodes;
+  pinnedRef.current = pinned;
+  function tick(time: number) {
+    const dt = lastFrame.current ? Math.min(3, (time - lastFrame.current) / 16.7) : 1;
+    lastFrame.current = time;
+    const fixed = new Set(pinnedRef.current);
+    const d = drag.current;
+    if (d?.id) {
+      fixed.add(d.id);
+      if (performance.now() - d.time > 60) d.vx = d.vy = 0; // pointer is held still
+      // Velocity of the dragged ball, so it shoves whatever it hits.
+      const v = (velocities.current[d.id] ||= { vx: 0, vy: 0 });
+      v.vx = d.vx;
+      v.vy = d.vy;
+    }
+    const { positions, moving } = stepPhysics(
+      nodesRef.current,
+      velocities.current,
+      fixed,
+      (id) => (id === canonical ? 33 : 29),
+      dt,
+    );
+    if (Object.keys(positions).length) {
+      const next = { ...nodesRef.current };
+      for (const id in positions) if (next[id]) next[id] = { ...next[id], ...positions[id] };
+      nodesRef.current = next;
+      setNodes(next);
+    }
+    if (moving || d?.id) frame.current = requestAnimationFrame(tick);
+    else frame.current = lastFrame.current = 0;
+  }
+  function kick() {
+    if (!frame.current && alive.current) frame.current = requestAnimationFrame(tick);
+  }
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(kick, [Object.keys(nodes).length]);
   function fit() {
     const list = Object.values(nodes);
     if (!list.length) return;
@@ -450,24 +492,45 @@ export default function WalletGraph({
       return;
     }
     const p = coordinate(e);
-    drag.current = { id, p, node: id ? nodes[id] : null, pan };
+    drag.current = { id, p, node: id ? nodes[id] : null, pan, last: p, time: performance.now(), vx: 0, vy: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
     if (id) {
       setSelected(id);
       setEdgeId('');
+      velocities.current[id] = { vx: 0, vy: 0 };
+      kick();
     }
     e.stopPropagation();
+  }
+  function release() {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.id) return;
+    if (performance.now() - d.time > 60) d.vx = d.vy = 0;
+    // Throw: the ball keeps the speed it was dragged with.
+    velocities.current[d.id] = { vx: d.vx, vy: d.vy };
+    kick();
   }
   function move(e: React.PointerEvent) {
     const d = drag.current;
     if (!d) return;
     const p = coordinate(e);
-    if (d.id)
-      setNodes((old) => ({
-        ...old,
-        [d.id]: { ...old[d.id], x: d.node.x + (p.x - d.p.x) / zoom, y: d.node.y + (p.y - d.p.y) / zoom },
-      }));
-    else setPan({ x: d.pan.x + p.x - d.p.x, y: d.pan.y + p.y - d.p.y });
+    if (d.id) {
+      const now = performance.now(),
+        frames = Math.max(0.25, (now - d.time) / 16.7),
+        k = 0.5;
+      d.vx = d.vx * (1 - k) + ((p.x - d.last.x) / zoom / frames) * k;
+      d.vy = d.vy * (1 - k) + ((p.y - d.last.y) / zoom / frames) * k;
+      d.last = p;
+      d.time = now;
+      const next = {
+        ...nodesRef.current,
+        [d.id]: { ...nodesRef.current[d.id], x: d.node.x + (p.x - d.p.x) / zoom, y: d.node.y + (p.y - d.p.y) / zoom },
+      };
+      nodesRef.current = next;
+      setNodes(next);
+      kick();
+    } else setPan({ x: d.pan.x + p.x - d.p.x, y: d.pan.y + p.y - d.p.y });
   }
   async function download() {
     const data = {
@@ -603,8 +666,8 @@ export default function WalletGraph({
             aria-label={translate('Интерактивный граф переводов кошелька')}
             onPointerDown={(e) => begin(e)}
             onPointerMove={move}
-            onPointerUp={() => (drag.current = null)}
-            onPointerCancel={() => (drag.current = null)}
+            onPointerUp={release}
+            onPointerCancel={release}
           >
             <defs>
               <pattern id="graph-dots" width="22" height="22" patternUnits="userSpaceOnUse">
