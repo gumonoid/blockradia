@@ -5,8 +5,8 @@
   "author": "BlockRadia",
   "private": true,
   "overrides": {
-    "minimatch@>=7 <=11.0.7": "11.0.8",
-    "cross-spawn@>=7 <7.1.0": "7.1.0",
+    "minimatch@>=7 <=11.0.9": "11.0.13",
+    "cross-spawn@^7": "7.1.2",
     "tar": "8.1.1"
   },
   "main": "main.cjs",
