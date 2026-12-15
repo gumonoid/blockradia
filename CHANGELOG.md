@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.8
+
+- Load Bitcoin and other network data directly from your connection when the shared server cannot reach a provider such as mempool.space or Blockstream.
+
 ## 1.1.7
 
 - Drag and throw wallets in the graph: nodes bounce off each other, never overlap and come to rest. Pinned nodes stay in place.

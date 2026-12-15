@@ -31,6 +31,12 @@ export async function GET(request: Request) {
   const response = await remoteExplorer(request, process.env.BLOCKRADIA_API_URL);
   // Older shared servers may not yet expose this new action. Public adapters also work locally.
   if (action === 'aml-address' && [400, 404].includes(response.status)) return localExplorer(request);
+  // Public providers often refuse data-center addresses while the user's own connection works,
+  // so retry upstream failures of the shared server directly from this machine.
+  if ([502, 503].includes(response.status) && !request.signal.aborted) {
+    const local = await localExplorer(request).catch(() => null);
+    if (local?.ok) return local;
+  }
   return response;
 }
 export async function localExplorer(request: Request) {
