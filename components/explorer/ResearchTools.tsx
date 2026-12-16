@@ -390,32 +390,6 @@ export function AddressAlerts({
   }, [items]);
   const watching = items.some((r) => r.network === network && r.address === address),
     unread = events.filter((e) => !e.read).length;
-  const { language } = useI18n();
-  const backgroundControl = privateInvestigation
-    ? undefined
-    : (typeof window === 'undefined'
-        ? undefined
-        : (window as Window & {
-            blockradiaWindow?: { watchInBackground?: (enabled: boolean, language: string) => Promise<boolean> };
-          })
-      )?.blockradiaWindow?.watchInBackground;
-  const [background, setBackground] = useState(false);
-  const [backgroundError, setBackgroundError] = useState(false);
-  async function changeBackground(enabled: boolean) {
-    if (!backgroundControl) return;
-    try {
-      const active = await backgroundControl(enabled, language);
-      setBackground(active);
-      setBackgroundError(enabled && !active);
-      investigationStorage.setItem('blockradia-background-watch', String(active));
-    } catch {
-      setBackgroundError(true);
-    }
-  }
-  useEffect(() => {
-    if (backgroundControl && investigationStorage.getItem('blockradia-background-watch') === 'true')
-      void changeBackground(true);
-  }, []);
   const content = (
     <div className="notification-center" ref={box}>
       <button
@@ -437,13 +411,6 @@ export function AddressAlerts({
             </button>
           </header>
           <p>{w('Проверяем, пока BlockRadia запущена. Первая проверка запоминает исходные операции.')}</p>
-          {backgroundControl && (
-            <label className="background-watch">
-              <input type="checkbox" checked={background} onChange={(e) => void changeBackground(e.target.checked)} />
-              {w('Продолжать проверку в системном трее после закрытия окна')}
-            </label>
-          )}
-          {backgroundError && <p role="status">{w('Не удалось включить системный трей.')}</p>}
           {address ? (
             <button
               className="export-button"

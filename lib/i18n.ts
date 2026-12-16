@@ -1642,14 +1642,7 @@ Object.assign(messages, {
     en: 'Checks run while BlockRadia is running. The first check establishes a baseline.',
     zh: '应用打开时检查。首次检查建立基线。',
   },
-  'Продолжать проверку в системном трее после закрытия окна': {
-    en: 'Keep checking in the system tray when the window closes',
-    zh: '关闭窗口后在系统托盘中继续检查',
-  },
-  'Не удалось включить системный трей.': {
-    en: 'The system tray could not be enabled.',
-    zh: '无法启用系统托盘。',
-  },
+
   'Не отслеживать кошелёк': {
     en: 'Stop watching this wallet',
     zh: '停止监控钱包',
