@@ -4,34 +4,36 @@
 
 # BlockRadia
 
-**A desktop blockchain explorer and wallet investigation workspace**
+**A self-hosted blockchain explorer and wallet investigation workspace**
 
 Explore nine networks, trace transfers in an interactive graph, and save your research locally.
 
-[**Download BlockRadia**](#download) · [First investigation](#your-first-investigation) · [Networks](#supported-networks) · [Build from source](#build-from-source)
+[**Run with Docker**](#run-with-docker) · [First investigation](#your-first-investigation) · [Networks](#supported-networks) · [Development](#development)
 
 </div>
 
-## Download
+## Run with Docker
 
-The **latest release** is available for Windows, macOS, and Linux. Choose the package for your operating system and processor. If GitHub asks you to sign in, use an account with access to the repository.
+BlockRadia runs on your own computer in Docker and opens in the browser. Requests to blockchain providers go out directly from your connection.
 
-| Platform | Architecture | Download |
-| :--- | :--- | :--- |
-| **Windows** | Intel / AMD 64-bit | [**Portable EXE**](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-Windows-x64.exe) |
-| **macOS** | Apple Silicon — M1 / M2 / M3 / M4 and later | [**DMG**](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-macOS-arm64.dmg) · [ZIP](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-macOS-arm64.zip) |
-| **macOS** | Intel 64-bit | [**DMG**](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-macOS-x64.dmg) · [ZIP](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-macOS-x64.zip) |
-| **Linux** | Intel / AMD 64-bit | [**AppImage**](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-Linux-x86_64.AppImage) · [tar.gz](https://github.com/gumonoid/blockradia/releases/latest/download/BlockRadia-Linux-x64.tar.gz) |
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS) or Docker Engine with the Compose plugin (Linux), and start it.
+2. Get the source and start BlockRadia:
 
-[All releases](https://github.com/gumonoid/blockradia/releases) · [SHA-256 checksums](https://github.com/gumonoid/blockradia/releases/latest/download/SHA256SUMS.txt) · [Build pipeline](https://github.com/gumonoid/blockradia/actions/workflows/desktop-release.yml)
+```bash
+git clone https://github.com/gumonoid/blockradia.git
+cd blockradia
+docker compose up -d --build
+```
 
-### Start exploring
+3. Open **http://localhost:8080**.
 
-1. **Windows** — open the portable EXE.
-2. **macOS** — open the DMG and drag BlockRadia into Applications, or extract the ZIP. Choose Apple Silicon or Intel to match your Mac.
-3. **Linux** — mark the AppImage executable and run it, or extract the tar.gz package.
+| Task | Command |
+| :--- | :--- |
+| Stop | `docker compose down` |
+| Update to the latest version | `git pull` then `docker compose up -d --build` |
+| View logs | `docker compose logs -f` |
 
-Packaged downloads include the desktop runtime. An internet connection supplies blockchain and market data. The interface defaults to English and also supports Russian and Simplified Chinese. The Windows package requires Windows 10 or later. Linux requires Chromium sandbox support, including unprivileged user namespaces for the AppImage launcher. Windows and macOS may show warnings on first launch. See the release notes for the signature status and use SHA256SUMS.txt to check download integrity.
+The app is reachable only from this computer. To open it from other devices on your network, change the port line in `docker-compose.yml` to `'8080:8080'`. Optional provider keys (`ALCHEMY_API_KEY`, `BLOCKSCOUT_API_KEY`) can be placed in a `.env` file next to `docker-compose.yml`; see [Indexer API access](#indexer-api-access). The interface defaults to English and also supports Russian and Simplified Chinese.
 
 ## Features
 
@@ -46,11 +48,11 @@ Exchange labels include their source and coverage notes. [Exchange address regis
 
 ### Explainable AML
 
-The desktop AML panel and Telegram bot combine OFAC and additional public lists with GoPlus security flags, Blockscout public labels/scam flags, and TRONSCAN tags when a server key is configured. Each result explains its color, distinguishes direct findings from counterparty matches, and shows source availability and retrieval times. Missing data is never treated as a clean result. Online scanner coverage varies by network; there is no invented risk percentage. [Sources, coverage and interpretation](docs/AML_SOURCES.md).
+The AML panel and Telegram bot combine OFAC and additional public lists with GoPlus security flags, Blockscout public labels/scam flags, and TRONSCAN tags when a server key is configured. Each result explains its color, distinguishes direct findings from counterparty matches, and shows source availability and retrieval times. Missing data is never treated as a clean result. Online scanner coverage varies by network; there is no invented risk percentage. [Sources, coverage and interpretation](docs/AML_SOURCES.md).
 
 ## Supported networks
 
-Base and Polygon wallet history uses Alchemy through the shared server. End users do not need provider keys. Their overview combines recent RPC blocks with growthepie analytics: network-wide daily transactions, daily active addresses, and a 30-day activity chart. Daily statistics show their UTC date and source; they are not all-time transaction or address totals. The current incomplete UTC day is excluded. [growthepie definitions and coverage](https://docs.growthepie.com/).
+Base and Polygon wallet history uses Alchemy when `ALCHEMY_API_KEY` is set. Their overview combines recent RPC blocks with growthepie analytics: network-wide daily transactions, daily active addresses, and a 30-day activity chart. Daily statistics show their UTC date and source; they are not all-time transaction or address totals. The current incomplete UTC day is excluded. [growthepie definitions and coverage](https://docs.growthepie.com/).
 
 | Network | Native asset | Date history | Token and graph coverage | Pending feed | Recent history limit |
 | :--- | :---: | :--- | :--- | :---: | :--- |
@@ -68,7 +70,7 @@ Date search returns up to 100 rows per selected range. Provider availability and
 
 The pending feed shows unconfirmed Bitcoin transactions from the mempool. For other networks, the pending filter applies only to transactions already loaded.
 
-Kraken supplies USD candles for every price period. DefiLlama provides a line-chart fallback. The app uses the shared API for most requests and public providers directly for TRON and Solana date-range history. Activity charts identify whether they show indexed network statistics, RPC performance intervals, or only the downloaded transaction sample.
+Kraken supplies USD candles for every price period. DefiLlama provides a line-chart fallback. Activity charts identify whether they show indexed network statistics, RPC performance intervals, or only the downloaded transaction sample.
 
 ### What the graph means
 
@@ -90,7 +92,7 @@ This is a lightweight explorer using public APIs, **not a complete blockchain in
 3. Select a node, add a nickname, then choose **Expand wallet relationships** in the inspector.
 4. Select a connection to inspect its amounts and transaction hashes. Drag the graph or use zoom / fit controls to adjust the view.
 5. Open **History** to rename or revisit wallets. Export rows as CSV, or save the graph and notes under **Saved investigations**. Export an investigation as JSON and import it from the same panel on another computer.
-6. To watch a wallet, open **Notifications** and choose **Watch this wallet**. On supported desktops, enable system tray monitoring to keep checking after closing the window. Quitting BlockRadia stops checks.
+6. To watch a wallet, open **Notifications** and choose **Watch this wallet**. Checks run while the BlockRadia tab is open.
 
 <details>
 <summary>Market charts, fee estimates and transaction coverage</summary>
@@ -105,49 +107,30 @@ Price charts offer line and Japanese candlestick views for 1H, 4H, 24H, 7D, 14D,
 
 </details>
 
-## Build from source
+## Development
 
 ### Telegram chat bot
 
 The feature/telegram-chat-bot branch includes a command-based Telegram bot with wallet detection in group messages, AML reports, transaction filters, charts, exports and private address watches. On Windows, open bot/start-local.cmd for a local launch with hidden token input. See [bot setup and commands](docs/TELEGRAM_BOT.md).
 
-### Shared server mode
+### Run without Docker
 
-New desktop builds use the shared API at `https://blockradia-api.onrender.com`, so desktop users do not need provider keys. The backend, Docker image, and Render deployment configuration are included. See [deployment and desktop configuration](docs/SHARED_SERVER.md). The free preview server can take about a minute to wake after inactivity. Server hosting does not change provider plan restrictions.
-
-### Requirements
-
-- Node.js **22.13 or newer** and npm.
-- Git to clone the repository.
-- Windows, macOS, or Linux. Native platform packages are built on their corresponding operating systems.
+Requires Node.js **22.13 or newer**.
 
 ```bash
-git clone https://github.com/gumonoid/blockradia.git
-cd blockradia
 npm ci
-npm run desktop:install
 npm start
 ```
 
-`npm start` builds the interface and launches Electron. The first development launch may download the official Electron runtime.
+`npm start` builds the interface into `dist/` and serves it with the API at http://localhost:8080 (macOS and Linux shells; on Windows use Docker or set `BLOCKRADIA_WEB_DIR=dist` and `BLOCKRADIA_TELEGRAM=0` before `npm run server:start`).
+
+The same Docker image also runs the hosted Telegram Mini App; see [server deployment](docs/SHARED_SERVER.md).
 
 ### Indexer API access
 
-Set `BLOCKSCOUT_API_KEY` in the environment before launching BlockRadia to use the official multichain Blockscout API. The key stays in the backend and is never included in API responses or the UI bundle. Access depends on your key's network permissions and plan; Base requires a paid tier according to [Blockscout's Base API documentation](https://docs.blockscout.com/base-api).
+Set `BLOCKSCOUT_API_KEY` in the environment (or in `.env` for Docker) before starting BlockRadia to use the official multichain Blockscout API. The key stays in the backend and is never included in API responses or the UI bundle. Access depends on your key's network permissions and plan; Base requires a paid tier according to [Blockscout's Base API documentation](https://docs.blockscout.com/base-api).
 
 Without a key, public explorer endpoints are used. Some endpoints restrict automated access. If an indexer refuses access, the overview loads up to 48 recent blocks as needed to fill the 100-transaction sample through public RPC and labels the activity chart as a sample. Network-wide transaction and address totals remain unavailable rather than being estimated.
-
-### Create desktop packages
-
-Run the appropriate command **on the target operating system**:
-
-```bash
-npm run dist:win    # Windows x64 portable executable
-npm run dist:mac    # macOS Intel and Apple Silicon DMG / ZIP
-npm run dist:linux  # Linux x64 AppImage / tar.gz
-```
-
-Build output is written to `release/`. Dependencies, generated bundles, runtime state, credentials, and desktop binaries are excluded from Git.
 
 ### Checks
 
@@ -170,28 +153,24 @@ components/explorer/
   WalletGraph.tsx              Interactive transfer graph and node expansion
   HistoryPanel.tsx             Research history and nickname editor
 lib/explorer-client.ts         Client deadlines and cancellation
-desktop/
-  main.cjs                    Electron window and internal request routing
-  build.mjs                   UI build and server adapter compilation
-  ui/                         React desktop entry point
-scripts/checksums.mjs          SHA-256 release manifest
+web/                          React entry point for the browser interface
+server/                       HTTP gateway serving the interface and API
+scripts/build-ui.mjs          Builds the interface into dist/
+Dockerfile, docker-compose.yml Local and hosted container
 tests/                        Adapter and timeout regression tests
-.github/workflows/             Cross-platform build and release pipeline
+.github/workflows/             Checks, Docker image test and security scans
 ```
 
-## How releases are built
+## Checks in CI
 
-The **Build desktop packages** workflow validates the source, builds packages on Windows, macOS, and Linux runners, checks that every required asset exists, and publishes the release only after all three platform builds succeed. It also generates `SHA256SUMS.txt`. Official GitHub Actions are pinned to specific commits. The **Verify changes** workflow runs type checks, tests and a build on pull requests. It also starts the unpacked Windows application with fixture data and verifies wallet navigation and fullscreen controls. See [release signing](docs/RELEASE_SIGNING.md) for configuring signed future releases.
-
-Maintainers can run it from **Actions → Build desktop packages → Run workflow**, or push a version tag after updating both package versions. A published version is not silently overwritten; a new release requires a version bump.
+The **Verify changes** workflow runs formatting, type checks, tests and a build on every pull request, then builds the Docker image with Compose and checks that it serves the interface and API. Official GitHub Actions are pinned to specific commits.
 
 ## Data and privacy
 
 - **Read-only:** no private keys, wallet signatures, or fund transfers are used.
-- **Local annotations:** history, bookmarks, and nicknames are stored in the application's local profile. Sharing exports is an explicit action.
-- **Internet lookups:** the default desktop build sends public addresses and transaction hashes to the shared BlockRadia API and the blockchain providers that handle the lookup. Some requests go directly to a provider. Market quotes use Kraken and DefiLlama.
-- **Isolated desktop window:** Node.js access is disabled in the renderer, with sandbox and context isolation enabled.
-- **Local app origin:** Electron handles `http://127.0.0.1:19237` internally without opening a listening port.
+- **Local annotations:** history, bookmarks, and nicknames are stored in your browser's storage for `localhost:8080`. Sharing exports is an explicit action.
+- **Internet lookups:** your local container sends public addresses and transaction hashes directly to the blockchain providers that handle the lookup. Market quotes use Kraken and DefiLlama.
+- **Local only by default:** Docker publishes the app on `127.0.0.1`, and the API rejects cross-origin browser requests.
 
 ---
 
@@ -199,6 +178,6 @@ Maintainers can run it from **Actions → Build desktop packages → Run workflo
 
 **BlockRadia — make blockchain relationships easier to explore.**
 
-[Download](#download) · [Latest release](https://github.com/gumonoid/blockradia/releases/latest) · [Changelog](CHANGELOG.md)
+[Run with Docker](#run-with-docker) · [Changelog](CHANGELOG.md)
 
 </div>

@@ -225,12 +225,6 @@
   font-weight: 500;
   padding: 6px 0;
 }
-.background-watch {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  font-size: 12px;
-}
 .watch-row {
   display: grid;
   grid-template-columns: 1fr auto;

@@ -23,7 +23,7 @@ The level is the most severe finding. Separately, **coverage** (full / partial /
 
 ## OFAC screening
 
-The snapshot is downloaded from the official OFAC Sanctions List Service. It retains entity IDs, currency tags, programs, publication date, retrieval date and SHA-256 of the source XML. Refresh it with `python scripts/import-ofac.py`, then rebuild the desktop app. Refresh is currently maintainer-operated, not automatic in installed applications. The importer atomically replaces the snapshot only after successful parsing and rejects empty exports; removed entries disappear on replacement.
+The snapshot is downloaded from the official OFAC Sanctions List Service. It retains entity IDs, currency tags, programs, publication date, retrieval date and SHA-256 of the source XML. Refresh it with `python scripts/import-ofac.py`, then rebuild the Docker image. Refresh is currently maintainer-operated, not automatic in installed applications. The importer atomically replaces the snapshot only after successful parsing and rejects empty exports; removed entries disappear on replacement.
 
 A snapshot older than 24 hours is explicitly stale. Historical matches remain visible for review but are not current findings. Matching is exact after canonicalisation (see above). No fuzzy identity matching is performed. Networks without OFAC address records (currently TON) are reported as an essential coverage gap.
 
@@ -46,7 +46,7 @@ Colors: red = critical or high, yellow = medium or risk unknown, green = low wit
 
 ## Runtime updates
 
-Updated desktop and bot builds also request the shared API AML feed. The updated API refreshes OFAC and additional address sources hourly. The bundled files remain a fallback. Each source retains its own retrieval date. See [research workspace](RESEARCH_WORKSPACE.md) for runtime coverage and deployment. Earlier snapshot import commands apply to the bundled fallback files.
+The web app and bot also request the shared API AML feed. The updated API refreshes OFAC and additional address sources hourly. The bundled files remain a fallback. Each source retains its own retrieval date. See [research workspace](RESEARCH_WORKSPACE.md) for runtime coverage and deployment. Earlier snapshot import commands apply to the bundled fallback files.
 
 ## Limitations
 

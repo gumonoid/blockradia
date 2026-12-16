@@ -1,6 +1,6 @@
 # AML evidence aggregation
 
-BlockRadia combines available evidence in the desktop AML panel and the Telegram `/aml network address` report. Both use the same decision rules. It is not a commercial compliance certification or a substitute for a full blockchain indexer.
+BlockRadia combines available evidence in the AML panel and the Telegram `/aml network address` report. Both use the same decision rules. It is not a commercial compliance certification or a substitute for a full blockchain indexer.
 
 ## Sources
 
@@ -32,8 +32,8 @@ Online queries cover the searched root address only. Direct counterparties are c
 
 The public address and network are sent to the relevant providers. Private nicknames, Telegram user IDs, investigation notes and private keys are not included. Never place API credentials in the repository or frontend.
 
-The shared API exposes `action=aml-address&network=...&q=...`. Deploy the updated API for centralized scanning; desktop and bot builds can fall back to the same public adapters when an older server responds that the action is unknown. This fallback does not bypass authentication or provider rate limits. A TRONSCAN key configured only on the shared server cannot be used by a local fallback.
+The shared API exposes `action=aml-address&network=...&q=...`. Deploy the updated API for centralized scanning; the web app and bot can fall back to the same public adapters when an older server responds that the action is unknown. This fallback does not bypass authentication or provider rate limits. A TRONSCAN key configured only on the shared server cannot be used by a local fallback.
 
 Successful scanner results are cached for five minutes with concurrent-request deduplication. Partial/unavailable results are retried after a short 30-second cache. Each provider request has a 6.5-second timeout, a 128 KiB response limit, no redirects and a fixed endpoint. At most eight upstream scanner calls run simultaneously per process; the shared API retains its client/global request limits. No findings from a failed response are invented. A successful cache hit retains its original retrieval time.
 
-The desktop panel includes explanations in English, Russian and Simplified Chinese, source cards, a retry button, and evidence in PDF exports. The bot includes source links and explanations in `/aml`; full scanner findings are retained in `/export` JSON even if the chat preview is shortened. Refresh the wallet to rerun all checks, subject to the source cache.
+The AML panel includes explanations in English, Russian and Simplified Chinese, source cards, a retry button, and evidence in PDF exports. The bot includes source links and explanations in `/aml`; full scanner findings are retained in `/export` JSON even if the chat preview is shortened. Refresh the wallet to rerun all checks, subject to the source cache.

@@ -1,16 +1,15 @@
 # Security Policy
 
-BlockRadia is a **read-only, multi-chain desktop blockchain explorer** with an optional shared API server. Security reports concerning its Electron desktop application, local HTTP service, shared API, blockchain provider integrations, build pipeline, or release artifacts are welcome.
+BlockRadia is a **read-only, multi-chain blockchain explorer** that runs locally in Docker, with an optional hosted server for the Telegram Mini App. Security reports concerning its web interface, HTTP server, Docker image, blockchain provider integrations, or build pipeline are welcome.
 
 ## Supported versions
 
 | Version | Security support |
 | --- | --- |
 | Current `main` branch | Actively maintained |
-| Latest published desktop release | Best-effort security fixes |
-| Older releases | Not guaranteed |
+| Older commits | Not guaranteed |
 
-Check the [latest release](https://github.com/gumonoid/blockradia/releases/latest) and [changelog](CHANGELOG.md) before reporting. A fix on `main` is not necessarily present in a published desktop package; check release notes for the affected version.
+Check the [changelog](CHANGELOG.md) before reporting, and update with `git pull` and `docker compose up -d --build` to get fixes from `main`.
 
 ## Report a vulnerability privately
 
@@ -21,7 +20,7 @@ Check the [latest release](https://github.com/gumonoid/blockradia/releases/lates
 3. If a private reporting feature becomes available in the repository, use that in preference to public issue discussions.
 
 Include, where safe:
-- Affected BlockRadia version or commit, operating system, and relevant configuration (desktop loopback vs. shared API).
+- Affected BlockRadia version or commit, operating system, and relevant configuration (local Docker vs. hosted server).
 - A concise description of the impact and the trust boundary involved.
 - Reproduction steps using your **own** test data, together with expected and actual results.
 - Sanitized logs or a minimal proof of concept. Redact provider tokens, IP addresses, wallet investigation notes, and other potentially identifying details.
@@ -32,12 +31,12 @@ Maintainers will triage reports and coordinate a fix and disclosure as capacity 
 ## In-scope issues
 
 Examples include:
-- Electron renderer isolation bypass, unsafe IPC, navigation to untrusted origins, or unintended operating-system access.
-- Unauthorized access to the desktop's `127.0.0.1` HTTP API, cross-origin request bypass, or file/path traversal.
+- Unauthorized access to the local HTTP API, cross-origin request bypass, or file/path traversal.
+- Container escape or unintended host access from the Docker image.
 - Injection or unsafe rendering of untrusted blockchain data, token metadata, or provider responses.
 - Sensitive data exposure from the shared API, local investigation data, server logs, or bundled assets.
 - Authentication or authorization mistakes where an actual protected boundary exists; provider-key leaks; server-side request forgery or material rate-limit bypass.
-- Dependency, CI/CD, release, or update-chain compromises with a demonstrated security impact.
+- Dependency, CI/CD, image, or update-chain compromises with a demonstrated security impact.
 
 BlockRadia does **not** import private keys, sign transactions, or move funds. Never send private keys, wallet seed phrases, or real credentials in a report.
 
@@ -56,15 +55,15 @@ There is **no published bug bounty or guaranteed safe-harbor program**. Testing 
 - The shared API handles **public blockchain addresses and queries** and may expose requests to upstream data providers. Hosting services may retain access logs; see [shared API documentation](docs/SHARED_SERVER.md).
 - Investigation notes, labels, and history are stored locally unless the user explicitly exports them.
 - Some providers offer incomplete or rate-limited history. Missing transfers, incomplete address attribution, and stale market data are not automatically security vulnerabilities.
-- Current Windows releases may be **unsigned**, and macOS packages may use **ad-hoc signing**. Obtain packages only from [official GitHub releases](https://github.com/gumonoid/blockradia/releases), compare available SHA-256 checksums, and see the [signing status and roadmap](docs/RELEASE_SIGNING.md). Checksums detect changes relative to the published checksum file; they do not replace authenticated code signing.
-- Releases depend on external data providers and network connectivity; never use unverified explorer output as the sole basis for irreversible financial decisions.
+- Build the Docker image only from this repository. The default Compose file publishes the app on `127.0.0.1`; exposing it to a network makes its API available to other devices.
+- BlockRadia depends on external data providers and network connectivity; never use unverified explorer output as the sole basis for irreversible financial decisions.
 
 ## Maintenance practices
 
 Contributors and maintainers should:
-- Keep provider keys and signing credentials in environment variables or GitHub Actions secrets, **never** in source code, desktop bundles, issue reports, or logs.
-- Review dependency updates and CI failures, and run `npm run check`, `npm test`, and `npm run build` before release.
-- Preserve Electron sandboxing, context isolation, restricted IPC and navigation, local-host request validation, and server-side input limits.
-- Review changes to `desktop/security.cjs`, `desktop/main.cjs`, `server/`, `app/api/explorer/`, release workflows, and deployment configuration especially carefully.
+- Keep provider keys and signing credentials in environment variables or GitHub Actions secrets, **never** in source code, Docker images, issue reports, or logs.
+- Review dependency updates and CI failures, and run `npm run check`, `npm test`, and `npm run build` before merging.
+- Preserve the content security policy, cross-origin request checks, and server-side input limits.
+- Review changes to `server/`, `app/api/explorer/`, `Dockerfile`, `docker-compose.yml`, workflows, and deployment configuration especially carefully.
 
 Thank you for helping keep BlockRadia and its users safe.

@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lockfile: [root, desktop]
+        lockfile: [root]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -26,13 +26,11 @@ jobs:
           node-version: '22'
       # Shipped (production) dependencies must have no high or critical advisories.
       - name: Audit production dependencies
-        working-directory: ${{ matrix.lockfile == 'desktop' && 'desktop' || '.' }}
         run: npm audit --omit=dev --audit-level=high
       # Build tooling is reported but does not block until #30 is resolved.
       - name: Report all dependencies
         if: always()
         continue-on-error: true
-        working-directory: ${{ matrix.lockfile == 'desktop' && 'desktop' || '.' }}
         run: npm audit --audit-level=high
   secrets:
     name: Secret scan

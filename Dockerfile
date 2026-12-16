@@ -5,7 +5,8 @@ RUN npm ci
 COPY app/ app/
 COPY components/ components/
 COPY lib/ lib/
-COPY desktop/ desktop/
+COPY web/ web/
+COPY scripts/build-ui.mjs scripts/build-ui.mjs
 RUN npm run build
 
 FROM node:22-alpine
@@ -23,8 +24,8 @@ COPY lib/market-data.ts lib/market-data.ts
 COPY lib/exchange-candles.ts lib/exchange-candles.ts
 COPY lib/ lib/
 COPY server/ server/
-COPY --from=ui /app/desktop/ui-dist/ telegram-ui/
+COPY --from=ui /app/dist/ web-dist/
 USER node
-ENV NODE_ENV=production PORT=8080 BLOCKRADIA_WEB_DIR=/app/telegram-ui
+ENV NODE_ENV=production PORT=8080 BLOCKRADIA_WEB_DIR=/app/web-dist
 EXPOSE 8080
 CMD ["node", "--experimental-strip-types", "server/start.mjs"]
