@@ -49,7 +49,7 @@ export function createGateway(
       send(414, { error: 'Request too long' });
       return;
     }
-    // The desktop and development proxy call this API from Node, not a web origin.
+    // Same-origin pages and server-side callers send no Origin header; other sites are refused.
     if (req.headers.origin !== undefined || ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) {
       send(403, { error: 'Cross-origin requests are not allowed' });
       return;

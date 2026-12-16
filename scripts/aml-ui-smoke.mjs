@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import ofac from '../lib/ofac-snapshot.json' with { type: 'json' };
 import additional from '../lib/aml-additional.json' with { type: 'json' };
 
-const root = resolve('desktop/ui-dist'),
+const root = resolve('dist'),
   address = '0x' + '1'.repeat(40),
   peer = '0x' + '2'.repeat(40);
 const now = new Date().toISOString();

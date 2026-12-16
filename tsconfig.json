@@ -13,6 +13,6 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "components/**/*.tsx", "lib/**/*.ts", "desktop/ui/**/*.tsx"],
-  "exclude": ["node_modules", "desktop/node_modules", "desktop/ui-dist", "release"]
+  "include": ["app/**/*.ts", "app/**/*.tsx", "components/**/*.tsx", "lib/**/*.ts", "web/**/*.tsx"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Run BlockRadia locally with Docker: `docker compose up -d --build`, then open http://localhost:8080. Requests go to blockchain providers directly from your connection.
+- Remove the Electron desktop applications for Windows, macOS and Linux, their packaging and release workflows. Version 1.1.8 is the last desktop release.
+- Serve report fonts and images from the web server, and run the interface without Telegram scripts outside the Mini App.
+- Make per-client request limits configurable for single-user local servers.
+
 ## 1.1.8
 
 - Load Bitcoin and other network data directly from your connection when the shared server cannot reach a provider such as mempool.space or Blockstream.

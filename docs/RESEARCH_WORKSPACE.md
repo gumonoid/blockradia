@@ -2,7 +2,7 @@
 
 The address screen and Telegram bot share six research features.
 
-| Feature | Desktop | Telegram |
+| Feature | Web app | Telegram |
 | --- | --- | --- |
 | AML refresh | Automatic source checks and Refresh AML sources | /aml_update and automatic checks during lookups and watches |
 | Portfolio | Add addresses from their network views, then refresh balances | /portfolio add network address, /portfolio, /portfolio remove number |
@@ -25,4 +25,4 @@ Portfolios contain up to twenty address/network pairs. Native balances and marke
 
 Comparison shows observed direct transfers and common counterparties in loaded history. Shared counterparties do not establish common ownership. Snapshot change tracking compares transaction hashes and root attribution identifiers, rather than source refresh timestamps. Incomplete history does not replace a complete baseline. New-in-sample hashes may include older transactions that became available from the provider.
 
-Desktop portfolios and baselines are local. Bot portfolios and baselines are per-user SQLite records, removable with /delete_me. Personal portfolio and changes commands are restricted to private chats. Watches check attribution even when transaction history is unavailable. Rules select matching transfer events before transaction hashes are deduplicated. Notification baselines include filtered-out hashes, so changing a rule does not replay old events.
+Web app portfolios and baselines are stored in the browser. Bot portfolios and baselines are per-user SQLite records, removable with /delete_me. Personal portfolio and changes commands are restricted to private chats. Watches check attribution even when transaction history is unavailable. Rules select matching transfer events before transaction hashes are deduplicated. Notification baselines include filtered-out hashes, so changing a rule does not replay old events.

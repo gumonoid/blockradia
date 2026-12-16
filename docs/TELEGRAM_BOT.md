@@ -9,7 +9,7 @@ This branch runs BlockRadia as a Telegram chat bot. Wallet cards, transaction li
 - Native balance with approximate USD valuation, exchange attribution, source names, timestamps and coverage warnings.
 - History pagination in groups of ten, up to 100 loaded transactions, confirmed/pending views, existing large-transfer thresholds, incoming/outgoing and text filters.
 - Transaction lookup, dated archive queries, network overview, current fees and price timeframes.
-- AML with the same OFAC and additional snapshots, evidence links and green/yellow/red status as the desktop version. Source freshness and coverage limitations remain visible. Sources refresh hourly on the updated shared API, with the last snapshot retained on failure.
+- AML with the same OFAC and additional snapshots, evidence links and green/yellow/red status as the web app. Source freshness and coverage limitations remain visible. Sources refresh hourly on the updated shared API, with the last snapshot retained on failure.
 - Direct counterparty list, per-counterparty lookup buttons and PNG graph export.
 - Line charts, Kraken OHLC candlesticks with the candles argument, and activity charts via /activity. These are PNG images in chat.
 - Per-user recent wallets, nicknames, saved investigation snapshots, notes, JSON reports and configurable CSV columns.

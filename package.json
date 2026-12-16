@@ -2,20 +2,16 @@
   "name": "blockradia",
   "version": "1.1.8",
   "private": true,
-  "description": "A multichain desktop blockchain explorer with wallet relationship graphs.",
+  "description": "A multichain blockchain explorer with wallet relationship graphs, served locally with Docker.",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "node --experimental-strip-types desktop/build.mjs",
+    "build": "node --experimental-strip-types scripts/build-ui.mjs",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"tests/*.test.mjs\"",
     "server:start": "node --experimental-strip-types server/start.mjs",
-    "desktop:install": "npm ci --prefix desktop",
-    "start": "npm run build && npm --prefix desktop start",
-    "dist:win": "npm run build && npm --prefix desktop run package:win",
-    "dist:mac": "npm run build && npm --prefix desktop run package:mac",
-    "dist:linux": "npm run build && npm --prefix desktop run package:linux",
+    "start": "npm run build && BLOCKRADIA_WEB_DIR=dist BLOCKRADIA_TELEGRAM=0 API_CLIENT_REQUESTS_PER_MINUTE=600 API_CLIENT_ACTIVE_REQUESTS=16 API_ACTIVE_REQUESTS=32 npm run server:start",
     "bot:start": "node --experimental-strip-types bot/start.mjs",
     "bot:test": "node --experimental-strip-types --test tests/telegram-bot.test.mjs",
     "format": "prettier --write .",

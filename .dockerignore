@@ -1,8 +1,5 @@
 **/.env*
 **/node_modules
 .git
-release
+dist
 work
-desktop/*
-!desktop/ui
-!desktop/build.mjs

@@ -1,0 +1,19 @@
+# Local BlockRadia: docker compose up -d, then open http://localhost:8080
+services:
+  blockradia:
+    build: .
+    image: blockradia:local
+    container_name: blockradia
+    restart: unless-stopped
+    ports:
+      # Only this computer can open the app. Use "8080:8080" to allow other devices on your network.
+      - '127.0.0.1:8080:8080'
+    environment:
+      BLOCKRADIA_TELEGRAM: '0'
+      # One local user: allow the interface's parallel requests without shared-server throttling.
+      API_CLIENT_REQUESTS_PER_MINUTE: '600'
+      API_CLIENT_ACTIVE_REQUESTS: '16'
+      API_ACTIVE_REQUESTS: '32'
+      # Optional provider keys, read from a .env file next to this one.
+      ALCHEMY_API_KEY: ${ALCHEMY_API_KEY:-}
+      BLOCKSCOUT_API_KEY: ${BLOCKSCOUT_API_KEY:-}
