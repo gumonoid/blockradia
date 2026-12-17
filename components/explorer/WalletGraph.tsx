@@ -451,8 +451,10 @@ export default function WalletGraph({
       nodesRef.current,
       velocities.current,
       fixed,
-      (id) => (id === canonical ? 33 : 29),
+      // Each body covers the ball and its address label below it, so labels do not collide either.
+      (id) => (id === canonical ? 52 : 48),
       dt,
+      1.3,
     );
     if (Object.keys(positions).length) {
       const next = { ...nodesRef.current };

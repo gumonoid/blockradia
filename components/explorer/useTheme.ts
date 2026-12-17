@@ -33,6 +33,8 @@ export function useTheme(persist: (key: string, value: any) => void) {
       const color = typeof savedColor === 'string' ? normalizeHex(savedColor) : null;
       if (color) setHexColor(color);
       if (saved && (themes.some(([id]) => id === saved) || (saved === 'hex' && color))) setTheme(saved);
+      // With no saved choice, follow the system's dark setting on first run.
+      else if (!raw && window.matchMedia?.('(prefers-color-scheme: dark)').matches) setTheme('dark');
     } catch {}
   }, []);
   useEffect(() => {

@@ -420,6 +420,14 @@ const messages: Record<string, { en: string; zh: string }> = {
     en: 'Amount',
     zh: '金额',
   },
+  'Перейти к поиску': {
+    en: 'Skip to search',
+    zh: '跳到搜索',
+  },
+  Недоступно: {
+    en: 'Unavailable',
+    zh: '不可用',
+  },
   'Загружаем…': {
     en: 'Loading…',
     zh: '加载中…',
