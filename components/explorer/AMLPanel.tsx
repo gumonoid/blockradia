@@ -27,11 +27,16 @@ export default function AMLPanel({
   address,
   bundle,
   onVisit,
+  onLoadFullHistory,
+  historyExtending = false,
 }: {
   network: string;
   address: string;
   bundle: any;
   onVisit: (address: string) => void;
+  /** Loads older history pages (up to the history limit) for a wider exposure analysis. */
+  onLoadFullHistory?: () => Promise<void>;
+  historyExtending?: boolean;
 }) {
   const { language } = useI18n();
   const w = t;
@@ -112,6 +117,7 @@ export default function AMLPanel({
         if (!controller.signal.aborted) setDeep(state);
       },
       fetchJSON: (path, signal) => fetchExplorer(path, { signal, timeoutMs: 60000 }),
+      limit: 12,
     })
       .then((state) => {
         if (!controller.signal.aborted) setDeep(state);
@@ -250,6 +256,18 @@ export default function AMLPanel({
           >
             {deep?.running || scanLoading ? w('Проверяем…') : w('Перепроверить')}
           </button>
+          {onLoadFullHistory && bundle.next_cursor && (
+            <button
+              disabled={historyExtending || !!deep?.running || !historyReady}
+              title={w('Загрузить до 1000 операций и пересчитать экспозицию и контрагентов')}
+              onClick={async () => {
+                await onLoadFullHistory();
+                setDeepRun((v) => v + 1);
+              }}
+            >
+              {historyExtending ? w('Загружаем историю…') : w('Проверить по расширенной истории')}
+            </button>
+          )}
           <button disabled={exporting} onClick={download}>
             {exporting ? w('Создаём PDF…') : w('Отчёт PDF')}
           </button>

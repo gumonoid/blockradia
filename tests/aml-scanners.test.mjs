@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createScannerCollector, parseGoPlus, parseBlockscout, parseTronscan } from '../lib/aml-scanners.ts';
+import {
+  createScannerCollector,
+  parseGoPlus,
+  parseBlockscout,
+  parseTronscan,
+  parseBlacklistCall,
+  tronAccountHex,
+} from '../lib/aml-scanners.ts';
 import { securityFlags } from '../lib/aml-scanner-types.ts';
 import { buildAMLReview, validScannerFeed, amlExplanation } from '../lib/aml-review.ts';
 import { amlReport, amlText } from '../bot/reports.mjs';
@@ -62,17 +69,21 @@ test('TRONSCAN separates risk tags from ordinary attribution and rejects error p
 
 test('collector combines providers, caches concurrent requests and never leaks server keys', async () => {
   const urls = [];
-  const collect = createScannerCollector(async (url) => {
+  const collect = createScannerCollector(async (url, headers, body) => {
     urls.push(url);
+    if (body) return { jsonrpc: '2.0', id: 1, result: '0x' + '0'.repeat(64) };
     return url.includes('goplus') ? go() : { hash: address, is_scam: false, public_tags: [] };
   }, {});
   const [first, second] = await Promise.all([collect('ethereum', address), collect('ethereum', address)]);
-  assert.equal(urls.length, 2);
+  assert.equal(urls.length, 4, 'GoPlus, Blockscout and two stablecoin contract calls, once');
   assert.deepEqual(first, second);
   assert(validScannerFeed(first, 'ethereum', address));
-  assert.equal(first.sources.length, 3);
-  assert.equal(first.sources[2].id, 'chainalysis');
-  assert.equal(first.sources[2].status, 'not_configured');
+  assert.deepEqual(
+    first.sources.map((s) => s.id),
+    ['goplus', 'blockscout', 'stablecoin', 'chainalysis'],
+  );
+  const chainalysis = first.sources.find((s) => s.id === 'chainalysis');
+  assert.equal(chainalysis.status, 'not_configured');
   const tron = createScannerCollector(
     async (url, headers) =>
       url.includes('goplus') ? go() : { redTag: '', blueTag: 'Bybit', greyTag: '', publicTag: '' },
@@ -261,4 +272,63 @@ test('Blockscout credentials only go to its fixed API host and never enter evide
   assert.equal(privateURL.hostname, 'api.blockscout.com');
   assert.equal(privateURL.pathname, '/1/api/v2/addresses/' + address);
   assert(!JSON.stringify(feed).includes('fixture-key'));
+});
+
+test('stablecoin issuer blacklists report USDT and USDC freezes with exact contract calls', async () => {
+  const calls = [];
+  const collect = createScannerCollector(async (url, headers, body) => {
+    if (!body) return url.includes('goplus') ? go() : { hash: address, is_scam: false, public_tags: [] };
+    calls.push({ url, body });
+    const usdt = body.params[0].to === '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+    return { jsonrpc: '2.0', id: 1, result: '0x' + (usdt ? '1' : '0').padStart(64, '0') };
+  }, {});
+  const feed = await collect('ethereum', address);
+  const source = feed.sources.find((s) => s.id === 'stablecoin');
+  assert.equal(source.status, 'ok');
+  assert.equal(source.checks, 2);
+  assert.deepEqual(
+    calls.map((c) => c.body.params[0].data),
+    ['0xe47d6060' + address.slice(2).padStart(64, '0'), '0xfe575a87' + address.slice(2).padStart(64, '0')],
+  );
+  assert.deepEqual(
+    source.findings.map((f) => f.code),
+    ['usdt_frozen'],
+  );
+  assert(validScannerFeed(feed, 'ethereum', address));
+  const review = buildAMLReview('ethereum', address, bundle, feed);
+  assert(review.risk.signals.some((s) => s.code === 'scanner_usdt_frozen' && s.severity === 'high'));
+});
+
+test('TRON USDT blacklist uses the account hex and a failed call stays a non-essential gap', async () => {
+  const tronAddress = 'TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn';
+  assert.match(tronAccountHex(tronAddress), /^[0-9a-f]{40}$/);
+  let request;
+  const collect = createScannerCollector(async (url, headers, body) => {
+    if (!body) return url.includes('goplus') ? go() : { redTag: '', blueTag: '', greyTag: '', publicTag: '' };
+    request = { url, body };
+    return { result: { result: true }, constant_result: ['0'.repeat(64)] };
+  }, {});
+  const feed = await collect('tron', tronAddress);
+  assert.equal(request.url, 'https://api.trongrid.io/wallet/triggerconstantcontract');
+  assert.equal(request.body.function_selector, 'isBlackListed(address)');
+  assert.equal(request.body.parameter, tronAccountHex(tronAddress).padStart(64, '0'));
+  assert.equal(feed.sources.find((s) => s.id === 'stablecoin').findings.length, 0);
+
+  const failing = createScannerCollector(async (url, headers, body) => {
+    if (body) throw Error('rpc down');
+    return url.includes('goplus') ? go() : { hash: address, is_scam: false, public_tags: [] };
+  }, {});
+  const partial = await failing('base', address);
+  assert.equal(partial.sources.find((s) => s.id === 'stablecoin').status, 'unavailable');
+  const review = buildAMLReview('base', address, bundle, partial);
+  const gap = review.risk.gaps.find((g) => g.code === 'stablecoin_incomplete');
+  assert(gap && !gap.essential);
+  assert(!review.risk.gaps.some((g) => g.code === 'scanners_incomplete'));
+});
+
+test('parseBlacklistCall rejects malformed answers instead of reporting clean', () => {
+  assert.equal(parseBlacklistCall({ result: '0x' + '0'.repeat(63) + '1' }, false), true);
+  assert.throws(() => parseBlacklistCall({ result: '0x' }, false));
+  assert.throws(() => parseBlacklistCall({ error: { message: 'x' } }, false));
+  assert.throws(() => parseBlacklistCall({ result: { result: false } }, true));
 });

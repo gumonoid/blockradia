@@ -2051,6 +2051,18 @@ Object.assign(messages, {
     en: 'Showing {shown} of {total} operations',
     zh: '显示 {shown} / {total} 笔操作',
   },
+  'Загрузить до 1000 операций и пересчитать экспозицию и контрагентов': {
+    en: 'Load up to 1,000 operations and recalculate exposure and counterparties',
+    zh: '加载最多 1000 笔操作并重新计算风险敞口和交易对手',
+  },
+  'Загружаем историю…': {
+    en: 'Loading history…',
+    zh: '正在加载历史…',
+  },
+  'Проверить по расширенной истории': {
+    en: 'Check extended history',
+    zh: '按扩展历史检查',
+  },
   'Все сети': {
     en: 'All networks',
     zh: '所有网络',

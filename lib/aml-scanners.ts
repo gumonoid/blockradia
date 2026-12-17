@@ -1,5 +1,5 @@
 // Server-side adapters. Provider URLs are fixed; keys never enter the report.
-import { securityFlags, chains, explorers } from './aml-scanner-types.ts';
+import { securityFlags, chains, explorers, stablecoinBlacklists } from './aml-scanner-types.ts';
 import { addressFamily, networkFamily } from './address-normalize.ts';
 import type { ScannerFeed, ScannerSource, ScannerFinding } from './aml-scanner-types.ts';
 
@@ -7,9 +7,14 @@ const clean = (value: unknown) =>
   typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 180) : '';
 const object = (value: any) => value && typeof value === 'object' && !Array.isArray(value);
 
-async function readJSON(url: string, headers: Record<string, string> = {}) {
+async function readJSON(url: string, headers: Record<string, string> = {}, body?: unknown) {
   const response = await fetch(url, {
-    headers: { accept: 'application/json', ...headers },
+    ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
+    headers: {
+      accept: 'application/json',
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...headers,
+    },
     redirect: 'error',
     signal: AbortSignal.timeout(6500),
   });
@@ -123,6 +128,33 @@ export function parseChainalysis(data: any) {
   return { findings, checks: 1, totalChecks: 1, status: 'ok' } as const;
 }
 
+const base58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+/** 20-byte account hex of a TRON base58 address (without the 0x41 prefix). */
+export function tronAccountHex(address: string) {
+  let value = 0n;
+  for (const char of address) {
+    const digit = base58.indexOf(char);
+    if (digit < 0) throw Error('Invalid TRON address');
+    value = value * 58n + BigInt(digit);
+  }
+  const hex = value.toString(16).padStart(50, '0');
+  if (hex.length !== 50 || !hex.startsWith('41')) throw Error('Invalid TRON address');
+  return hex.slice(2, 42);
+}
+const truthyWord = (hex: unknown) => {
+  if (typeof hex !== 'string' || !/^(0x)?[\da-f]{64}$/i.test(hex)) throw Error('Invalid contract result');
+  return BigInt('0x' + hex.replace(/^0x/i, '')) !== 0n;
+};
+/** Parses one issuer blacklist answer: an EVM eth_call result or a TronGrid constant call. */
+export function parseBlacklistCall(data: any, tron: boolean) {
+  if (tron) {
+    if (!data?.result?.result || !Array.isArray(data.constant_result)) throw Error('Invalid TRON call');
+    return truthyWord(data.constant_result[0]);
+  }
+  if (data?.error || typeof data?.result !== 'string') throw Error('Invalid RPC call');
+  return truthyWord(data.result);
+}
+
 export function createScannerCollector(
   read: typeof readJSON = readJSON,
   env: Record<string, string | undefined> = process.env,
@@ -208,6 +240,75 @@ export function createScannerCollector(
             'TRON-PRO-API-KEY': env.TRONSCAN_API_KEY,
           });
         else sources.push({ ...s, status: 'not_configured' });
+      }
+      if (stablecoinBlacklists[network]) {
+        const config = stablecoinBlacklists[network],
+          tron = network === 'tron',
+          first = config.tokens[0];
+        const s = source(
+          'stablecoin',
+          'Stablecoin issuer blacklists',
+          tron
+            ? 'https://tronscan.org/#/contract/' + first.contract
+            : 'https://' + explorers[network] + '/token/' + first.contract,
+        );
+        s.totalChecks = config.tokens.length;
+        sources.push(s);
+        tasks.push(
+          (async () => {
+            if (active >= 8) return;
+            active++;
+            try {
+              const account = tron ? tronAccountHex(address) : address.slice(2).toLowerCase();
+              const results = await Promise.allSettled(
+                config.tokens.map(async (token) => {
+                  const data = tron
+                    ? await read(
+                        config.rpc + '/wallet/triggerconstantcontract',
+                        {},
+                        {
+                          owner_address: address,
+                          contract_address: token.contract,
+                          function_selector: token.selector,
+                          parameter: account.padStart(64, '0'),
+                          visible: true,
+                        },
+                      )
+                    : await read(
+                        config.rpc,
+                        {},
+                        {
+                          jsonrpc: '2.0',
+                          id: 1,
+                          method: 'eth_call',
+                          params: [
+                            { to: token.contract, data: '0x' + token.selector + account.padStart(64, '0') },
+                            'latest',
+                          ],
+                        },
+                      );
+                  return { token, frozen: parseBlacklistCall(data, tron) };
+                }),
+              );
+              const done = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+              s.checks = done.length;
+              s.findings = done
+                .filter((r) => r.frozen)
+                .map((r) => ({
+                  code: r.token.symbol.toLowerCase() + '_frozen',
+                  label: `${r.token.symbol} frozen by ${r.token.issuer}`,
+                  kind: 'risk' as const,
+                  attribution: `${r.token.issuer} blacklist in the ${r.token.symbol} contract ${r.token.contract}`,
+                }));
+              s.status = done.length === config.tokens.length ? 'ok' : done.length ? 'partial' : 'unavailable';
+              s.checkedAt = new Date().toISOString();
+            } catch {
+              s.status = 'unavailable';
+            } finally {
+              active--;
+            }
+          })(),
+        );
       }
       {
         const s = source('chainalysis', 'Chainalysis Sanctions API', 'https://public.chainalysis.com/');

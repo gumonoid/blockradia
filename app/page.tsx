@@ -51,6 +51,7 @@ import { fetchExplorer } from '../lib/explorer-client';
 import { largeTransfers, largeTransferRules } from '../lib/large-transfers';
 import { transactionSample, TRANSACTIONS_PER_PAGE } from '../lib/transaction-sample';
 import { mergeOlderHistory } from '../lib/history-pages';
+import { HISTORY_MAX } from '../lib/transaction-sample';
 import ServerWakeNotice from '../components/explorer/ServerWakeNotice';
 import SeriesPlot from '../components/explorer/SeriesPlot';
 import type { FeeQuote } from '../lib/network-fees';
@@ -496,6 +497,36 @@ export default function Home() {
       setResult((old: any) =>
         old && old.query === address && old.next_cursor === cursor ? mergeOlderHistory(old, d) : old,
       );
+    } catch (e) {
+      setOlderError((e as Error).message);
+    } finally {
+      setOlderLoading(false);
+    }
+  }
+  const latestResult = useRef<any>(null);
+  latestResult.current = result;
+  /** Loads older pages until the history limit, so AML exposure covers more than the first sample. */
+  async function loadFullHistory() {
+    let current = result;
+    if (!current?.next_cursor || current.kind !== 'address' || olderLoading) return;
+    const address = current.query;
+    setOlderLoading(true);
+    setOlderError('');
+    try {
+      while (current?.next_cursor && (current.transactions?.length || 0) < HISTORY_MAX) {
+        const cursor = current.next_cursor;
+        const d = await fetchExplorer(
+          `/api/explorer?network=${network}&action=address&q=${encodeURIComponent(address)}&cursor=${encodeURIComponent(cursor)}`,
+          { timeoutMs: 30000 },
+        );
+        const latest = latestResult.current;
+        // Stop if the user opened another wallet or the table loaded a page meanwhile.
+        if (!latest || latest.query !== address || latest.next_cursor !== cursor) break;
+        const merged = mergeOlderHistory(latest, d);
+        latestResult.current = merged;
+        setResult(merged);
+        current = merged;
+      }
     } catch (e) {
       setOlderError((e as Error).message);
     } finally {
@@ -1267,6 +1298,8 @@ export default function Home() {
                 address={result.query}
                 bundle={result}
                 onVisit={(a) => remember(a, 'address')}
+                onLoadFullHistory={loadFullHistory}
+                historyExtending={olderLoading}
               />
               <ResearchWorkspace
                 network={network}
