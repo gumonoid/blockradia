@@ -38,3 +38,15 @@ test('fixed nodes do not move and simulation comes to rest', () => {
   assert.ok(b.b.x >= NODE_RADIUS * 2 - 0.01);
   assert.ok(frames < 400);
 });
+
+test('wide bodies keep labels apart horizontally further than vertically', () => {
+  const b = { a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, c: { x: 0, y: 200 }, d: { x: 0, y: 205 } };
+  const v = {};
+  for (let i = 0; i < 400; i++) {
+    const { positions, moving } = stepPhysics(b, v, new Set(), () => 48, 1, 1.3);
+    Object.assign(b, positions);
+    if (!moving) break;
+  }
+  assert.ok(Math.abs(b.b.x - b.a.x) >= 2 * 48 * 1.3 - 0.5, 'side by side: two label widths apart');
+  assert.ok(Math.abs(b.d.y - b.c.y) >= 2 * 48 - 0.5, 'stacked: label clears the ball below');
+});
