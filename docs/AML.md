@@ -16,10 +16,12 @@ The level is the most severe finding. Separately, **coverage** (full / partial /
 ## What is checked
 
 1. **Sanctions (OFAC SDN).** Exact address match after canonicalisation: EVM and bech32 are case-insensitive; TON friendly and raw forms are folded (checksum verified). Currency tags are mapped to networks; multi-ledger stablecoin tags (USDT, USDC…) are scoped by address format, so a USDT record with a Tron address is a Tron match. An EVM record matched on another EVM network is reported as `same_key`. A stale snapshot never clears a listed address.
-2. **Live scanners for the address.** GoPlus (EVM, Tron), Blockscout (EVM), TRONSCAN (Tron, server key), Chainalysis Sanctions API (all networks, optional server key `CHAINALYSIS_API_KEY`).
+2. **Live scanners for the address.** GoPlus (EVM, Tron), Blockscout (EVM), TRONSCAN (Tron, server key), Chainalysis Sanctions API (all networks, optional server key `CHAINALYSIS_API_KEY`). For Docker, put the keys in `.env` next to `docker-compose.yml`.
+2a. **Stablecoin issuer freezes.** A read-only contract call checks whether Tether (USDT on Ethereum and TRON) or Circle (USDC on Ethereum, Base, Arbitrum, Optimism and Polygon) has blacklisted the address. A freeze is a high-risk finding; an unavailable check is a non-essential coverage gap.
+2b. **Known mixers.** Official Tornado Cash pool and router contracts (`lib/mixers.json`) on Ethereum, Polygon, Arbitrum and Optimism. Direct interaction is high risk and counts towards value exposure; a mixer one hop further is medium. OFAC delisted Tornado Cash in March 2025, so a match is a risk indicator, not a sanctions finding.
 3. **Direct counterparties** in the loaded sample against OFAC and the address lists. Bitcoin multi-input transactions (CoinJoin, consolidations) are no longer dropped: every input is treated as a counterparty because inputs cannot be tied to outputs.
-4. **Deep check** (runs automatically when the history has loaded): live scanners for the 6 most active counterparties (4 in the Telegram bot) and their own transfer histories (second hop), screened against sanctions and address lists. Counterparties labelled as known exchanges are scanned but not expanded.
-5. **Value exposure** per asset: share of received and sent value linked to high-risk and sanctioned direct counterparties. Different assets are never added together.
+4. **Deep check** (runs automatically when the history has loaded): live scanners for the 12 most active counterparties (4 in the Telegram bot) and their own transfer histories (second hop), screened against sanctions and address lists. Counterparties labelled as known exchanges are scanned but not expanded.
+5. **Value exposure** per asset: share of received and sent value linked to high-risk and sanctioned direct counterparties. Different assets are never added together. The first history page is analysed by default; **Check extended history** loads up to 1,000 operations and reruns the deep check.
 
 ## OFAC screening
 

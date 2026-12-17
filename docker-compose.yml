@@ -17,3 +17,6 @@ services:
       # Optional provider keys, read from a .env file next to this one.
       ALCHEMY_API_KEY: ${ALCHEMY_API_KEY:-}
       BLOCKSCOUT_API_KEY: ${BLOCKSCOUT_API_KEY:-}
+      # Optional AML scanners: free Chainalysis Sanctions API key and TRONSCAN key.
+      CHAINALYSIS_API_KEY: ${CHAINALYSIS_API_KEY:-}
+      TRONSCAN_API_KEY: ${TRONSCAN_API_KEY:-}
