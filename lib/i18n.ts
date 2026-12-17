@@ -2047,6 +2047,14 @@ Object.assign(messages, {
     en: 'The history cursor is only supported for addresses',
     zh: '历史游标仅支持地址',
   },
+  'Показано {shown} из {total} операций': {
+    en: 'Showing {shown} of {total} operations',
+    zh: '显示 {shown} / {total} 笔操作',
+  },
+  'Все сети': {
+    en: 'All networks',
+    zh: '所有网络',
+  },
 });
 const messageKeys = Object.keys(messages).sort((a, b) => b.length - a.length);
 export function t(value: string): string {

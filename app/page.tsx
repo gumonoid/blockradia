@@ -1758,9 +1758,13 @@ export default function Home() {
                   <span>
                     {view === 'Блоки'
                       ? translate('Блоки из загруженной выборки')
-                      : translate(
-                          `Показано ${Math.min(page * TRANSACTIONS_PER_PAGE + TRANSACTIONS_PER_PAGE, visibleTransactions.length)} из ${visibleTransactions.length} операций`,
-                        )}
+                      : tf('Показано {shown} из {total} операций', {
+                          shown: Math.min(
+                            page * TRANSACTIONS_PER_PAGE + TRANSACTIONS_PER_PAGE,
+                            visibleTransactions.length,
+                          ),
+                          total: visibleTransactions.length,
+                        })}
                   </span>
                   {tableSource === result && result?.kind === 'address' && result?.next_cursor && view !== 'Блоки' && (
                     <button className="load-older" disabled={olderLoading} onClick={loadOlder}>
