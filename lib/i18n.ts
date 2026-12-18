@@ -420,6 +420,14 @@ const messages: Record<string, { en: string; zh: string }> = {
     en: 'Amount',
     zh: '金额',
   },
+  'Перейти к поиску': {
+    en: 'Skip to search',
+    zh: '跳到搜索',
+  },
+  Недоступно: {
+    en: 'Unavailable',
+    zh: '不可用',
+  },
   'Загружаем…': {
     en: 'Loading…',
     zh: '加载中…',
@@ -2046,6 +2054,26 @@ Object.assign(messages, {
   'Курсор истории поддерживается только для адресов': {
     en: 'The history cursor is only supported for addresses',
     zh: '历史游标仅支持地址',
+  },
+  'Показано {shown} из {total} операций': {
+    en: 'Showing {shown} of {total} operations',
+    zh: '显示 {shown} / {total} 笔操作',
+  },
+  'Загрузить до 1000 операций и пересчитать экспозицию и контрагентов': {
+    en: 'Load up to 1,000 operations and recalculate exposure and counterparties',
+    zh: '加载最多 1000 笔操作并重新计算风险敞口和交易对手',
+  },
+  'Загружаем историю…': {
+    en: 'Loading history…',
+    zh: '正在加载历史…',
+  },
+  'Проверить по расширенной истории': {
+    en: 'Check extended history',
+    zh: '按扩展历史检查',
+  },
+  'Все сети': {
+    en: 'All networks',
+    zh: '所有网络',
   },
 });
 const messageKeys = Object.keys(messages).sort((a, b) => b.length - a.length);

@@ -2,6 +2,7 @@
 import type { analyzeAML } from './aml.ts';
 import { analyzeAML as analyze } from './aml.ts';
 import { additionalSignals } from './aml-status.ts';
+import { mixerLabel, mixerSource } from './mixers.ts';
 import { validScannerFeed } from './aml-review.ts';
 import type { DeepCheck, SecondHopResult } from './aml-risk.ts';
 import { canonicalAddress } from './address-normalize.ts';
@@ -91,6 +92,13 @@ export async function runDeepCheck({
                 kind: 'sanctions',
                 detail: confirmed.map((m) => m.entity + ' · ' + m.currency).join('; '),
                 url: confirmed[0].source,
+              });
+            else if (mixerLabel(network, c.address))
+              result.flagged.push({
+                address: c.address,
+                kind: 'mixer',
+                detail: mixerLabel(network, c.address) + ' · known mixer contract',
+                url: mixerSource.url,
               });
             else {
               const lists = additionalSignals(network, c.address);

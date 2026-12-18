@@ -17,6 +17,7 @@ import {
 } from '../../lib/graph-analysis';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { stepPhysics, type Velocity } from '../../lib/graph-physics';
+import { placeEdgeLabels } from '../../lib/graph-labels';
 import {
   ArrowUpRight,
   Check,
@@ -451,8 +452,11 @@ export default function WalletGraph({
       nodesRef.current,
       velocities.current,
       fixed,
-      (id) => (id === canonical ? 33 : 29),
+      // Each body covers the ball and its address label below it, so labels do not collide either.
+      // Vertically: ball, label and an amount label between two wallets; across: two address labels.
+      (id) => (id === canonical ? 62 : 58),
       dt,
+      1.1,
     );
     if (Object.keys(positions).length) {
       const next = { ...nodesRef.current };
@@ -468,6 +472,32 @@ export default function WalletGraph({
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useEffect(kick, [Object.keys(nodes).length]);
+  /** Endpoints and control point of an edge's curve, shared by the path and its amount label. */
+  function edgeCurve(e: { from: string; to: string }) {
+    const a = nodes[e.from],
+      b = nodes[e.to],
+      dx = b.x - a.x,
+      dy = b.y - a.y,
+      d = Math.hypot(dx, dy) || 1,
+      x1 = a.x + (dx / d) * 29,
+      y1 = a.y + (dy / d) * 29,
+      x2 = b.x - (dx / d) * 34,
+      y2 = b.y - (dy / d) * 34;
+    return { a, b, dx, dy, x1, y1, x2, y2, cx: (x1 + x2) / 2 - dy * 0.06, cy: (y1 + y2) / 2 + dx * 0.06 };
+  }
+  const edgeText = (e: { total: any; symbol: string }) =>
+    `${number(e.total)} ${e.symbol === 'TON' ? 'GRAM(TON)' : e.symbol}`;
+  const labelSpots = placeEdgeLabels(
+    edges
+      .filter((e) => (e.id === edgeId || focusedEdges.includes(e)) && nodes[e.from] && nodes[e.to])
+      .map((e) => ({ id: e.id, ...edgeCurve(e), text: edgeText(e) })),
+    Object.values(nodes).map((n) => ({
+      x: n.x,
+      y: n.y,
+      label: label(n.address),
+      sublabel: n.id === canonical || !!getBridgeLabel(network, n.address),
+    })),
+  );
   function fit() {
     const list = Object.values(nodes);
     if (!list.length) return;
@@ -699,22 +729,15 @@ export default function WalletGraph({
             <rect width="1000" height="560" fill="url(#graph-dots)" />
             <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
               {edges.map((e) => {
-                const a = nodes[e.from],
-                  b = nodes[e.to],
-                  dx = b.x - a.x,
-                  dy = b.y - a.y,
-                  d = Math.hypot(dx, dy) || 1,
-                  x1 = a.x + (dx / d) * 29,
-                  y1 = a.y + (dy / d) * 29,
-                  x2 = b.x - (dx / d) * 34,
-                  y2 = b.y - (dy / d) * 34,
-                  active = e.id === edgeId || focusedEdges.includes(e);
+                const { a, b, x1, y1, x2, y2, cx, cy } = edgeCurve(e),
+                  active = e.id === edgeId || focusedEdges.includes(e),
+                  spot = labelSpots[e.id];
                 return (
                   <g
                     key={e.id}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${label(a.address)} → ${label(b.address)}, ${number(e.total)} ${e.symbol === 'TON' ? 'GRAM(TON)' : e.symbol}`}
+                    aria-label={`${label(a.address)} → ${label(b.address)}, ${edgeText(e)}`}
                     onPointerDown={(ev) => ev.stopPropagation()}
                     onClick={() => {
                       setEdgeId(e.id);
@@ -727,20 +750,15 @@ export default function WalletGraph({
                   >
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth="18" />
                     <path
-                      d={`M ${x1} ${y1} Q ${(x1 + x2) / 2 - dy * 0.06} ${(y1 + y2) / 2 + dx * 0.06} ${x2} ${y2}`}
+                      d={`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`}
                       stroke={active ? '#ad92f1' : '#485574'}
                       strokeWidth={active ? 1.8 : 1.1}
                       fill="none"
                       markerEnd={active ? 'url(#arrow-selected)' : 'url(#arrow-normal)'}
                     />
-                    {active && (
-                      <text
-                        x={(x1 + x2) / 2 - dy * 0.03}
-                        y={(y1 + y2) / 2 + dx * 0.03 - 8}
-                        textAnchor="middle"
-                        className="edge-label"
-                      >
-                        {number(e.total)} {e.symbol === 'TON' ? 'GRAM(TON)' : e.symbol}
+                    {active && spot && (
+                      <text x={spot.x} y={spot.y} textAnchor="middle" className="edge-label">
+                        {edgeText(e)}
                       </text>
                     )}
                   </g>

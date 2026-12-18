@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- AML: check whether Tether or Circle froze the address (USDT on Ethereum and TRON, USDC on five EVM networks).
+- AML: flag direct and second-hop interaction with Tornado Cash pools and routers.
+- AML: optionally analyse up to 1,000 operations with **Check extended history**; the deep check now covers 12 counterparties.
+- Docker: pass `CHAINALYSIS_API_KEY` and `TRONSCAN_API_KEY` from `.env` to the container.
 - Run BlockRadia locally with Docker: `docker compose up -d --build`, then open http://localhost:8080. Requests go to blockchain providers directly from your connection.
 - Remove the Electron desktop applications for Windows, macOS and Linux, their packaging and release workflows. Version 1.1.8 is the last desktop release.
 - Serve report fonts and images from the web server, and run the interface without Telegram scripts outside the Mini App.
