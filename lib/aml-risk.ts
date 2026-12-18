@@ -2,6 +2,7 @@
 import type { ScannerFeed, ScannerFinding } from './aml-scanner-types.ts';
 import type { AMLFlow } from './aml.ts';
 import { canonicalAddress } from './address-normalize.ts';
+import { mixerLabel, mixerSource } from './mixers.ts';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type RiskSignal = {
@@ -21,7 +22,7 @@ export type SecondHopResult = {
   transferCount: number;
   partial: boolean;
   counterparties: number;
-  flagged: { address: string; kind: 'sanctions' | 'list'; detail: string; url?: string }[];
+  flagged: { address: string; kind: 'sanctions' | 'list' | 'mixer'; detail: string; url?: string }[];
 };
 export type DeepCheck = {
   startedAt: string;
@@ -43,6 +44,8 @@ const scannerSeverity: Record<string, Severity> = {
   darkweb_transactions: 'high',
   blackmail_activities: 'high',
   mixer: 'high',
+  usdt_frozen: 'high',
+  usdc_frozen: 'high',
   scam: 'high',
   risk_tag: 'high',
   malicious_contracts_created: 'high',
@@ -92,6 +95,17 @@ export function assessRisk(input: {
       sanctions: sanctions || !!old?.sanctions,
     });
   };
+  const rootMixer = mixerLabel(input.network, address);
+  if (rootMixer)
+    signals.push({
+      code: 'mixer_contract',
+      severity: 'high',
+      subject: 'address',
+      address,
+      source: mixerSource.name,
+      url: mixerSource.url,
+      detail: rootMixer + ' · known mixer contract',
+    });
   const age = rootSanctions.fresh ? '' : ` (snapshot ${rootSanctions.ageHours ?? '?'} h old)`;
 
   for (const m of rootSanctions.matches) {
@@ -147,6 +161,19 @@ export function assessRisk(input: {
         detail: `${m.entity} · ${m.currency} · ${m.scope}`,
       });
     }
+    const mixer = mixerLabel(input.network, p.address);
+    if (mixer) {
+      flag(p.address, 'high', false);
+      signals.push({
+        code: 'mixer_counterparty',
+        severity: 'high',
+        subject: 'counterparty',
+        address: p.address,
+        source: mixerSource.name,
+        url: mixerSource.url,
+        detail: mixer + ' · direct interaction with a mixer',
+      });
+    }
     for (const item of peerLists[p.address] || []) {
       const sanctions = item.kind === 'third_party_sanctions';
       flag(p.address, 'medium', false);
@@ -182,12 +209,17 @@ export function assessRisk(input: {
   for (const hop of deep?.secondHop || [])
     for (const f of hop.flagged) {
       signals.push({
-        code: f.kind === 'sanctions' ? 'sanctions_second_hop' : 'second_hop_report',
-        severity: f.kind === 'sanctions' ? 'medium' : 'low',
+        code:
+          f.kind === 'sanctions'
+            ? 'sanctions_second_hop'
+            : f.kind === 'mixer'
+              ? 'mixer_second_hop'
+              : 'second_hop_report',
+        severity: f.kind === 'sanctions' || f.kind === 'mixer' ? 'medium' : 'low',
         subject: 'second_hop',
         address: f.address,
         via: hop.address,
-        source: f.kind === 'sanctions' ? 'OFAC SDN' : 'Address list',
+        source: f.kind === 'sanctions' ? 'OFAC SDN' : f.kind === 'mixer' ? mixerSource.name : 'Address list',
         url: f.url,
         detail: f.detail,
       });

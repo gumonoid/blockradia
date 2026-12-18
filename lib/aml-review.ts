@@ -19,6 +19,8 @@ function sourceOrigin(network: string, id: string) {
   if (id === 'blockscout' && Object.hasOwn(explorers, network)) return 'https://' + explorers[network];
   if (id === 'tronscan' && network === 'tron') return 'https://tronscan.org';
   if (id === 'chainalysis') return 'https://public.chainalysis.com';
+  if (id === 'stablecoin' && network === 'tron') return 'https://tronscan.org';
+  if (id === 'stablecoin' && Object.hasOwn(explorers, network)) return 'https://' + explorers[network];
   return null;
 }
 
@@ -32,11 +34,11 @@ export function validScannerFeed(value: any, network: string, address: string): 
     Number.isFinite(Date.parse(value.checkedAt)) &&
     Array.isArray(value.sources) &&
     value.sources.length > 0 &&
-    value.sources.length <= 4 &&
+    value.sources.length <= 5 &&
     value.sources.every((s: any) => {
       try {
         return (
-          ['goplus', 'blockscout', 'tronscan', 'chainalysis'].includes(s.id) &&
+          ['goplus', 'blockscout', 'tronscan', 'chainalysis', 'stablecoin'].includes(s.id) &&
           typeof s.name === 'string' &&
           s.name.length <= 50 &&
           new URL(s.url).origin === sourceOrigin(network, s.id) &&
@@ -126,7 +128,9 @@ export function buildAMLReview(
             source.id === id && source.status === 'ok' && source.checks === expected && source.totalChecks === expected,
         ),
     ) &&
-    scanners.sources.every((source) => required.some(([id]) => id === source.id) || source.id === 'chainalysis');
+    scanners.sources.every(
+      (source) => required.some(([id]) => id === source.id) || ['chainalysis', 'stablecoin'].includes(source.id),
+    );
   const scannersIncomplete = required.length > 0 && (!scannerFresh || !completeCoverage);
   const peerScreenings = report.counterparties.map((p) => ({ address: p.address, sanctions: p.sanctions }));
   const risk = assessRisk({
@@ -165,6 +169,8 @@ export function buildAMLReview(
     );
   if (scanners?.sources.some((s) => s.id === 'chainalysis' && s.status === 'not_configured'))
     gap('chainalysis_not_configured', false, 'Chainalysis Sanctions API is not configured on the server.');
+  if (scanners?.sources.some((s) => s.id === 'stablecoin' && s.status !== 'ok'))
+    gap('stablecoin_incomplete', false, 'Some stablecoin issuer blacklists (USDT/USDC freezes) could not be checked.');
   if (additionalStale) gap('lists_stale', false, 'Additional address lists are older than 24 hours.');
   if (report.multiInputTransfers)
     gap(
@@ -261,6 +267,8 @@ export function scannerFindingLabel(finding: ScannerFinding, language = 'en') {
     fake_standard_interface: ['Поддельный стандартный интерфейс', '伪造标准接口'],
     fake_token: ['Поддельный токен', '假冒代币'],
     scam: ['Метка мошенничества обозревателя', '浏览器诈骗标签'],
+    usdt_frozen: ['USDT заморожен эмитентом Tether', 'USDT 已被 Tether 冻结'],
+    usdc_frozen: ['USDC заморожен эмитентом Circle', 'USDC 已被 Circle 冻结'],
   };
   const translation = labels[finding.code];
   return translation ? amlWords(language, finding.label, ...translation) : finding.label;

@@ -33,7 +33,7 @@ docker compose up -d --build
 | Update to the latest version | `git pull` then `docker compose up -d --build` |
 | View logs | `docker compose logs -f` |
 
-The app is reachable only from this computer. To open it from other devices on your network, change the port line in `docker-compose.yml` to `'8080:8080'`. Optional provider keys (`ALCHEMY_API_KEY`, `BLOCKSCOUT_API_KEY`) can be placed in a `.env` file next to `docker-compose.yml`; see [Indexer API access](#indexer-api-access). The interface defaults to English and also supports Russian and Simplified Chinese.
+The app is reachable only from this computer. To open it from other devices on your network, change the port line in `docker-compose.yml` to `'8080:8080'`. Optional provider keys can be placed in a `.env` file next to `docker-compose.yml`: `ALCHEMY_API_KEY` and `BLOCKSCOUT_API_KEY` for history (see [Indexer API access](#indexer-api-access)), and for AML `CHAINALYSIS_API_KEY` ([free sanctions API key](https://public.chainalysis.com/), the only online scanner for Bitcoin, Solana and GRAM(TON)) and `TRONSCAN_API_KEY`. Restart with `docker compose up -d` after changing it. The interface defaults to English and also supports Russian and Simplified Chinese.
 
 ## Features
 

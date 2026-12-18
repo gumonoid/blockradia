@@ -1015,7 +1015,7 @@
 }
 .graph-inspector p {
   font-size: 12px;
-  color: #8f9ab6;
+  color: #a3adc6;
   line-height: 1.6;
 }
 .inspector-wallet {
@@ -1038,6 +1038,7 @@
 .graph-text-button {
   display: inline-flex;
   align-items: center;
+  min-height: 24px;
   gap: 6px;
   color: #c4b0ff;
   font-size: 12px;
@@ -1098,7 +1099,7 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: #8f9ab6;
+  color: #a3adc6;
 }
 .graph-inspector input {
   background: rgb(255 255 255 / 0.05) !important;
@@ -1120,7 +1121,7 @@
 }
 .inspector-stats span {
   font-size: 12px;
-  color: #8f9ab6;
+  color: #a3adc6;
 }
 .inspector-stats b {
   font-size: 18px;
@@ -1149,7 +1150,7 @@
   margin-bottom: 8px;
 }
 .inspector-transfers h4 span {
-  color: #8f9ab6;
+  color: #a3adc6;
 }
 .inspector-transfer-list {
   display: flex;
@@ -1168,7 +1169,7 @@
   background: rgb(255 255 255 / 0.04);
   border: 1px solid rgb(255 255 255 / 0.07);
   font-size: 12px;
-  color: #8f9ab6;
+  color: #a3adc6;
 }
 .inspector-transfer-list a:hover {
   border-color: rgb(181 154 255 / 0.45);
@@ -1321,6 +1322,9 @@
   border: 1px solid var(--line-soft);
   margin-top: 6px;
 }
+.aml-peer > button {
+  min-height: 24px;
+}
 .aml-peer > button code {
   color: var(--purple);
   word-break: break-all;
@@ -1438,11 +1442,11 @@
   color: var(--muted);
 }
 .aml-confidence-low {
-  color: var(--warning);
+  color: var(--warning-ink);
   border-color: color-mix(in srgb, var(--warning) 40%, var(--line));
 }
 .aml-confidence-high {
-  color: var(--success);
+  color: var(--success-ink);
   border-color: color-mix(in srgb, var(--success) 40%, var(--line));
 }
 .aml-verdict > p {
@@ -1530,6 +1534,7 @@ details.aml-block > summary {
 }
 .aml-address {
   display: block;
+  min-height: 24px;
   text-align: left;
   color: var(--purple);
   margin-top: 3px;
@@ -1814,7 +1819,7 @@ details.aml-block > summary {
   display: grid;
   gap: 4px;
   font-size: 12px;
-  color: var(--muted);
+  color: #a3adc6;
 }
 .graph-trace-fields select,
 .graph-trace-fields input {

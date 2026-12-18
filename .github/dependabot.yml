@@ -21,6 +21,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - 'dependencies'
+    # Only even Node.js majors become LTS; odd majors are short-lived "Current" releases.
+    ignore:
+      - dependency-name: 'node'
+        versions: ['23.x', '25.x', '27.x', '29.x', '31.x']
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:

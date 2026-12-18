@@ -39,3 +39,12 @@ test('components use the dictionary instead of inline en/ru/zh helpers', async (
       assert.doesNotMatch(source, /language === 'ru'\s*\?\s*['"`][^'"`]*[а-яё]/i, file);
     }
 });
+test('table footer and history network filter are translated', () => {
+  setLanguage('en');
+  assert.equal(tf('Показано {shown} из {total} операций', { shown: 10, total: 42 }), 'Showing 10 of 42 operations');
+  assert.equal(t('Все сети'), 'All networks');
+  setLanguage('zh');
+  assert.equal(t('Все сети'), '所有网络');
+  setLanguage('ru');
+  assert.equal(tf('Показано {shown} из {total} операций', { shown: 1, total: 1 }), 'Показано 1 из 1 операций');
+});

@@ -21,6 +21,8 @@ export function stepPhysics(
   fixed: Set<string>,
   radius: (id: string) => number = () => NODE_RADIUS,
   dt = 1,
+  /** Width-to-height ratio of each body; above 1 the bodies are wide ovals (a node plus its label). */
+  aspect = 1,
 ): { positions: Record<string, Body>; moving: boolean } {
   const ids = Object.keys(bodies);
   const pos: Record<string, Body> = {};
@@ -34,7 +36,9 @@ export function stepPhysics(
     pos[id] = fixed.has(id) ? { ...bodies[id] } : { x: bodies[id].x + v.vx * dt, y: bodies[id].y + v.vy * dt };
   }
   // Uniform grid keeps collision checks cheap for a few hundred nodes.
-  const cell = NODE_RADIUS * 2.4,
+  // A cell spans the widest possible contact, so neighbours are always in adjacent cells.
+  const reach = 2 * Math.max(NODE_RADIUS, ...ids.map(radius)) * Math.max(1, aspect),
+    cell = reach * 1.05,
     grid = new Map<string, string[]>();
   for (const id of ids) {
     const k = Math.floor(pos[id].x / cell) + ':' + Math.floor(pos[id].y / cell);
@@ -51,7 +55,7 @@ export function stepPhysics(
             const fa = fixed.has(a),
               fb = fixed.has(b);
             if (fa && fb) continue;
-            let dx = pos[b].x - pos[a].x,
+            let dx = (pos[b].x - pos[a].x) / aspect,
               dy = pos[b].y - pos[a].y,
               dist = Math.hypot(dx, dy);
             const min = radius(a) + radius(b);
@@ -67,23 +71,23 @@ export function stepPhysics(
               overlap = min - dist;
             const wa = fa ? 0 : fb ? 1 : 0.5,
               wb = fb ? 0 : fa ? 1 : 0.5;
-            pos[a].x -= nx * overlap * wa;
+            pos[a].x -= nx * overlap * wa * aspect;
             pos[a].y -= ny * overlap * wa;
-            pos[b].x += nx * overlap * wb;
+            pos[b].x += nx * overlap * wb * aspect;
             pos[b].y += ny * overlap * wb;
             if (pass) continue;
             const va = velocities[a],
               vb = velocities[b];
-            const rel = (vb.vx - va.vx) * nx + (vb.vy - va.vy) * ny;
+            const rel = ((vb.vx - va.vx) / aspect) * nx + (vb.vy - va.vy) * ny;
             if (rel >= 0) continue;
             const impulse = -(1 + RESTITUTION) * rel;
             const share = fa || fb ? 1 : 0.5;
             if (!fa) {
-              va.vx -= nx * impulse * share;
+              va.vx -= nx * impulse * share * aspect;
               va.vy -= ny * impulse * share;
             }
             if (!fb) {
-              vb.vx += nx * impulse * share;
+              vb.vx += nx * impulse * share * aspect;
               vb.vy += ny * impulse * share;
             }
           }

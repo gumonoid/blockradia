@@ -6,6 +6,7 @@ import { analyzeAML } from '../lib/aml.ts';
 import { buildAMLReview } from '../lib/aml-review.ts';
 import { runDeepCheck, priorityCounterparties } from '../lib/aml-deep.ts';
 import { refreshAML } from '../lib/aml-refresh.ts';
+import { mixerLabel } from '../lib/mixers.ts';
 import ofac from '../lib/ofac-snapshot.json' with { type: 'json' };
 import additional from '../lib/aml-additional.json' with { type: 'json' };
 
@@ -221,4 +222,35 @@ test('deep check scans top counterparties and flags sanctioned second-hop addres
   assert.equal(review.risk.exposure[0].sanctionedInShare, 100);
   assert.equal(review.rating.level, 'critical');
   assert(!review.risk.gaps.some((g) => g.code === 'deep_check_pending'));
+});
+
+test('direct and second-hop interaction with a Tornado Cash pool is flagged as a mixer, not sanctions', async () => {
+  const root = '0x' + '1'.repeat(40),
+    peer = '0x' + '2'.repeat(40),
+    pool = '0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc';
+  assert.equal(mixerLabel('ethereum', pool), 'Tornado Cash 0.1 ETH pool');
+  assert.equal(mixerLabel('bitcoin', pool), null);
+  const transfers = [
+    { id: 'm', hash: 'm', from: pool, to: root, amount: '10', asset: 'native', symbol: 'ETH' },
+    { id: 'p', hash: 'p', from: peer, to: root, amount: '1', asset: 'native', symbol: 'ETH' },
+  ];
+  const review = buildAMLReview('ethereum', root, { transfers }, null);
+  const signal = review.risk.signals.find((s) => s.code === 'mixer_counterparty');
+  assert.equal(signal?.severity, 'high');
+  assert.equal(signal.address.toLowerCase(), pool.toLowerCase());
+  assert(!review.risk.signals.some((s) => s.code.startsWith('sanctions')));
+
+  const report = analyzeAML('ethereum', root, [transfers[1]]);
+  const deep = await runDeepCheck({
+    network: 'ethereum',
+    address: root,
+    report,
+    fetchJSON: async (path) =>
+      new URLSearchParams(path.split('?')[1]).get('action') === 'aml-address'
+        ? null
+        : { transfers: [{ id: 'h', hash: 'h', from: pool, to: peer, amount: '5', asset: 'native', symbol: 'ETH' }] },
+  });
+  assert.equal(deep.secondHop[0].flagged[0].kind, 'mixer');
+  const withHop = buildAMLReview('ethereum', root, { transfers: [transfers[1]] }, null, deep);
+  assert.equal(withHop.risk.signals.find((s) => s.code === 'mixer_second_hop')?.severity, 'medium');
 });

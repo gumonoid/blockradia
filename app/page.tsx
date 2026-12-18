@@ -28,7 +28,7 @@ import {
   Star,
   Wallet,
   X,
-  Zap,
+  ArrowLeftRight,
   RefreshCw,
   Command,
   Bookmark,
@@ -51,6 +51,7 @@ import { fetchExplorer } from '../lib/explorer-client';
 import { largeTransfers, largeTransferRules } from '../lib/large-transfers';
 import { transactionSample, TRANSACTIONS_PER_PAGE } from '../lib/transaction-sample';
 import { mergeOlderHistory } from '../lib/history-pages';
+import { HISTORY_MAX } from '../lib/transaction-sample';
 import ServerWakeNotice from '../components/explorer/ServerWakeNotice';
 import SeriesPlot from '../components/explorer/SeriesPlot';
 import type { FeeQuote } from '../lib/network-fees';
@@ -58,6 +59,7 @@ import { MARKET_PERIODS, priceChange, balanceInUSD } from '../lib/market-data';
 import HistoryPanel, { type HistoryEntry } from '../components/explorer/HistoryPanel';
 
 import { chains, type Tx } from '../components/explorer/chains';
+import { parseRoute, routeSearch, type AppRoute } from '../lib/app-route';
 import { short, fmt, TransactionTime, PriceChange } from '../components/explorer/format';
 import { useTheme } from '../components/explorer/useTheme';
 import SettingsModal from '../components/explorer/SettingsModal';
@@ -99,8 +101,20 @@ export default function Home() {
   const refreshBusy = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const { language } = useI18n();
-  const [network, setNetwork] = useState('bitcoin'),
-    [view, setView] = useState('Обзор'),
+  // The URL holds the network and the open wallet or view, so reload, Back and shared links work.
+  const initialRoute = useRef<AppRoute | null>(null);
+  if (!initialRoute.current)
+    initialRoute.current =
+      typeof window === 'undefined'
+        ? { network: 'bitcoin' }
+        : parseRoute(
+            window.location.search,
+            chains.map((c) => c.id),
+            'bitcoin',
+          );
+  const [network, setNetwork] = useState(initialRoute.current.network),
+    [view, setView] = useState(initialRoute.current.view || 'Обзор'),
+    [route, setRoute] = useState<{ q: string; kind: string } | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
     [overview, setOverview] = useState<any>(null),
@@ -132,16 +146,53 @@ export default function Home() {
     [feesLoading, setFeesLoading] = useState(true),
     [feesError, setFeesError] = useState('');
   const feeRequestId = useRef(0);
-  const navigation = useRef<{ q: string; kind: string }[]>([]),
-    currentLocation = useRef<{ q: string; kind: string } | null>(null);
-  const [canGoBack, setCanGoBack] = useState(false);
+  const [canGoBack, setCanGoBack] = useState(false),
+    restoringRoute = useRef(false),
+    routeReady = useRef(false);
+  const historyIndex = () =>
+    typeof window.history.state?.blockradia === 'number' ? window.history.state.blockradia : 0;
   function goBack() {
-    const previous = navigation.current.pop();
-    if (!previous) return;
-    setCanGoBack(navigation.current.length > 0);
-    setQuery(previous.q);
-    search(previous.q, previous.kind, searchMode, true);
+    if (historyIndex() > 0) window.history.back();
   }
+  useEffect(() => {
+    // On load with a wallet in the URL, wait until that search sets the route instead of rewriting the entry.
+    if (!routeReady.current && !route && initialRoute.current?.q) return;
+    const target = routeSearch(
+      route ? { network, q: route.q, kind: route.kind as AppRoute['kind'] } : { network, view },
+    );
+    const restoring = restoringRoute.current;
+    restoringRoute.current = false;
+    if (window.location.search !== target) {
+      const url = window.location.pathname + target + window.location.hash;
+      // The first sync and a restored entry replace; a user's navigation adds an entry Back can return to.
+      if (!routeReady.current || restoring) window.history.replaceState({ blockradia: historyIndex() }, '', url);
+      else window.history.pushState({ blockradia: historyIndex() + 1 }, '', url);
+    } else if (!routeReady.current)
+      window.history.replaceState({ blockradia: historyIndex() }, '', window.location.href);
+    routeReady.current = true;
+    setCanGoBack(historyIndex() > 0);
+  }, [network, view, route?.q, route?.kind]);
+  useEffect(() => {
+    const restore = () => {
+      const next = parseRoute(
+        window.location.search,
+        chains.map((c) => c.id),
+        'bitcoin',
+      );
+      restoringRoute.current = true;
+      setCanGoBack(historyIndex() > 0);
+      if (next.network !== network) {
+        pendingBookmark.current = next.q ? { q: next.q, kind: next.kind } : null;
+        if (!next.q) setView(next.view || 'Обзор');
+        setNetwork(next.network);
+      } else if (next.q) {
+        setQuery(next.q);
+        search(next.q, next.kind, searchMode, true);
+      } else openView(next.view || 'Обзор');
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  });
   useEffect(() => {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
   }, [language]);
@@ -150,7 +201,9 @@ export default function Home() {
     requestId = useRef(0),
     marketId = useRef(0),
     searchId = useRef(0),
-    pendingBookmark = useRef<any>(null),
+    pendingBookmark = useRef<any>(
+      initialRoute.current?.q ? { q: initialRoute.current.q, kind: initialRoute.current.kind } : null,
+    ),
     searchController = useRef<AbortController | null>(null),
     searchStarted = useRef(0);
   const chain = chains.find((c) => c.id === network)!;
@@ -247,9 +300,7 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    navigation.current = [];
-    currentLocation.current = null;
-    setCanGoBack(false);
+    setRoute(null);
     searchController.current?.abort();
     searchId.current++;
     setSearchStage('');
@@ -310,6 +361,7 @@ export default function Home() {
     restoreProject,
     clearResult: () => {
       cancelSearch();
+      setRoute(null);
       setResult(null);
       setQuery('');
     },
@@ -502,6 +554,36 @@ export default function Home() {
       setOlderLoading(false);
     }
   }
+  const latestResult = useRef<any>(null);
+  latestResult.current = result;
+  /** Loads older pages until the history limit, so AML exposure covers more than the first sample. */
+  async function loadFullHistory() {
+    let current = result;
+    if (!current?.next_cursor || current.kind !== 'address' || olderLoading) return;
+    const address = current.query;
+    setOlderLoading(true);
+    setOlderError('');
+    try {
+      while (current?.next_cursor && (current.transactions?.length || 0) < HISTORY_MAX) {
+        const cursor = current.next_cursor;
+        const d = await fetchExplorer(
+          `/api/explorer?network=${network}&action=address&q=${encodeURIComponent(address)}&cursor=${encodeURIComponent(cursor)}`,
+          { timeoutMs: 30000 },
+        );
+        const latest = latestResult.current;
+        // Stop if the user opened another wallet or the table loaded a page meanwhile.
+        if (!latest || latest.query !== address || latest.next_cursor !== cursor) break;
+        const merged = mergeOlderHistory(latest, d);
+        latestResult.current = merged;
+        setResult(merged);
+        current = merged;
+      }
+    } catch (e) {
+      setOlderError((e as Error).message);
+    } finally {
+      setOlderLoading(false);
+    }
+  }
   async function search(value = query, kind?: string, mode = searchMode, back = false) {
     const q = value.trim();
     if (!q) {
@@ -521,15 +603,7 @@ export default function Home() {
       )
         ? 'transaction'
         : 'address');
-    if (
-      !back &&
-      currentLocation.current &&
-      (currentLocation.current.q !== q || currentLocation.current.kind !== action)
-    ) {
-      navigation.current.push(currentLocation.current);
-      setCanGoBack(true);
-    }
-    currentLocation.current = { q, kind: action };
+    setRoute({ q, kind: action });
     searchController.current?.abort();
     const controller = new AbortController();
     searchController.current = controller;
@@ -817,6 +891,7 @@ export default function Home() {
   ];
   function openView(label: string) {
     cancelSearch();
+    setRoute(null);
     setView(label);
     setResult(null);
     setPage(0);
@@ -890,6 +965,16 @@ export default function Home() {
         search(address, kind);
       }}
     >
+      <a
+        className="skip-link"
+        href="#search"
+        onClick={(event) => {
+          event.preventDefault();
+          input.current?.focus();
+        }}
+      >
+        {translate('Перейти к поиску')}
+      </a>
       <aside className="sidebar rail" aria-label={translate('РАБОЧЕЕ ПРОСТРАНСТВО')}>
         <a className="brand" href="/" aria-label="BlockRadia" title="BlockRadia">
           <span className="brand-mark">
@@ -950,6 +1035,7 @@ export default function Home() {
             </button>
             <Search size={18} className="search-icon" />
             <input
+              id="search"
               ref={input}
               aria-label={translate('Адрес или хеш транзакции')}
               placeholder={translate('Поиск по адресу или хешу транзакции')}
@@ -1120,7 +1206,7 @@ export default function Home() {
             <section className="result-card">
               <div className="result-top">
                 <span className="wallet-icon" style={{ color: chain.color, background: chain.color + '1c' }}>
-                  {result.kind === 'address' ? <Wallet size={22} /> : <Zap size={22} />}
+                  {result.kind === 'address' ? <Wallet size={22} /> : <ArrowLeftRight size={22} />}
                 </span>
                 <div className="result-title">
                   <div className="eyebrow">
@@ -1128,11 +1214,11 @@ export default function Home() {
                     <ChevronRight size={12} />
                     {result.kind === 'address' ? translate('Обзор адреса') : translate('Детали транзакции')}
                   </div>
-                  <h2>
+                  <h1>
                     {result.kind === 'address'
                       ? displayNames[aliasKey(network, result.query)] || translate('Обзор адреса')
                       : translate('Детали транзакции')}
-                  </h2>
+                  </h1>
                   <div className="result-hash">
                     <ExchangeBadge network={network} address={result.query} />
                     <code>
@@ -1267,6 +1353,8 @@ export default function Home() {
                 address={result.query}
                 bundle={result}
                 onVisit={(a) => remember(a, 'address')}
+                onLoadFullHistory={loadFullHistory}
+                historyExtending={olderLoading}
               />
               <ResearchWorkspace
                 network={network}
@@ -1758,9 +1846,13 @@ export default function Home() {
                   <span>
                     {view === 'Блоки'
                       ? translate('Блоки из загруженной выборки')
-                      : translate(
-                          `Показано ${Math.min(page * TRANSACTIONS_PER_PAGE + TRANSACTIONS_PER_PAGE, visibleTransactions.length)} из ${visibleTransactions.length} операций`,
-                        )}
+                      : tf('Показано {shown} из {total} операций', {
+                          shown: Math.min(
+                            page * TRANSACTIONS_PER_PAGE + TRANSACTIONS_PER_PAGE,
+                            visibleTransactions.length,
+                          ),
+                          total: visibleTransactions.length,
+                        })}
                   </span>
                   {tableSource === result && result?.kind === 'address' && result?.next_cursor && view !== 'Блоки' && (
                     <button className="load-older" disabled={olderLoading} onClick={loadOlder}>
