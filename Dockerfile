@@ -1,4 +1,4 @@
-FROM node:22-alpine AS ui
+FROM node:26-alpine AS ui
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ COPY web/ web/
 COPY scripts/build-ui.mjs scripts/build-ui.mjs
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
