@@ -10,6 +10,7 @@
     "build": "node --experimental-strip-types scripts/build-ui.mjs",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"tests/*.test.mjs\"",
+    "test:e2e": "node --experimental-strip-types --test --test-concurrency=1 \"e2e/*.e2e.mjs\"",
     "server:start": "node --experimental-strip-types server/start.mjs",
     "start": "npm run build && BLOCKRADIA_WEB_DIR=dist BLOCKRADIA_TELEGRAM=0 API_CLIENT_REQUESTS_PER_MINUTE=600 API_CLIENT_ACTIVE_REQUESTS=16 API_ACTIVE_REQUESTS=32 npm run server:start",
     "bot:start": "node --experimental-strip-types bot/start.mjs",

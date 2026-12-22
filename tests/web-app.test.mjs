@@ -66,3 +66,53 @@ test('local web app serves fonts without Telegram scripts', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('static files are served compressed when the browser accepts it', async () => {
+  const { brotliDecompressSync, gunzipSync } = await import('node:zlib');
+  const dir = await mkdtemp(join(tmpdir(), 'blockradia-web-'));
+  await mkdir(join(dir, 'assets'));
+  await writeFile(join(dir, 'index.html'), '<!doctype html><html><head></head><body></body></html>');
+  const script = 'console.log("blockradia");\n'.repeat(400);
+  await writeFile(join(dir, 'assets', 'main-abc.js'), script);
+  const webApp = await createWebApp(dir, { telegram: false });
+  await webApp.ready;
+  const server = createGateway(async () => Response.json({ ok: true }), { webApp });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { request } = await import('node:http');
+  const get = (encoding) =>
+    new Promise((resolve, reject) => {
+      const req = request(
+        {
+          host: '127.0.0.1',
+          port: server.address().port,
+          path: '/assets/main-abc.js',
+          headers: { 'accept-encoding': encoding },
+        },
+        (res) => {
+          const chunks = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(chunks) }));
+        },
+      );
+      req.on('error', reject);
+      req.end();
+    });
+  try {
+    const br = await get('gzip, deflate, br');
+    assert.equal(br.headers['content-encoding'], 'br');
+    assert.equal(br.headers.vary, 'Accept-Encoding');
+    assert.equal(brotliDecompressSync(br.body).toString(), script);
+    assert(br.body.length < script.length / 5);
+    const gz = await get('gzip');
+    assert.equal(gz.headers['content-encoding'], 'gzip');
+    assert.equal(gunzipSync(gz.body).toString(), script);
+    const refused = await get('br;q=0, gzip;q=0');
+    assert.equal(refused.headers['content-encoding'], undefined);
+    assert.equal(refused.body.toString(), script);
+    const none = await get('');
+    assert.equal(none.headers['content-encoding'], undefined);
+  } finally {
+    server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
