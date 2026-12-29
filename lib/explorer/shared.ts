@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readBoundedJSON, rpcResponseLimit } from '../bounded-json.ts';
 import { createSolanaThrottle } from '../solana-throttle.ts';
+import { hostHeaders, reserveHost, suspendHost, suspensionMs } from '../host-schedule.ts';
 import { tonRaw } from './ton.ts';
 // Internet-only adapters. No synthetic market, balance, or activity data.
 export const EVM: Record<string, { api: string; rpc: string; symbol: string }> = {
@@ -152,14 +153,7 @@ export async function cached(
 }
 export const solanaThrottle = createSolanaThrottle();
 export const solanaTransactionCache = new Map<string, any>();
-export const hostSchedule = new Map<string, number>();
-/**
- * How long a request may wait for its turn at a rate-limited provider before it is refused.
- * Opening a wallet and its deep check queue dozens of requests at providers that allow about
- * one per second (TON Center); waiting is cancelled with the request, so a longer queue only
- * delays, it never exceeds the provider's own limit.
- */
-export const MAX_QUEUE_WAIT_MS = 20000;
+export { hostSchedule } from '../host-schedule.ts';
 export const blockscoutChains: Record<string, string> = {
   'eth.blockscout.com': '1',
   'base.blockscout.com': '8453',
@@ -180,7 +174,11 @@ export function indexerURL(url: string) {
 }
 export function publicError(error: unknown) {
   let message = error instanceof Error ? error.message : 'Источник недоступен';
-  for (const secret of [process.env.BLOCKSCOUT_API_KEY?.trim(), process.env.ALCHEMY_API_KEY]) {
+  for (const secret of [
+    process.env.BLOCKSCOUT_API_KEY?.trim(),
+    process.env.ALCHEMY_API_KEY,
+    process.env.TRONGRID_API_KEY?.trim(),
+  ]) {
     if (!secret) continue;
     for (const value of new Set([
       secret,
@@ -200,26 +198,13 @@ export async function read(
   const target = new URL(url),
     host = target.hostname,
     operation = context.getStore()?.signal || new AbortController().signal;
-  const interval =
-    host === 'api.kraken.com'
-      ? 250
-      : host === 'toncenter.com'
-        ? 1150
-        : host === 'api.trongrid.io'
-          ? 350
-          : host === 'api.mainnet-beta.solana.com'
-            ? 250
-            : host === 'coins.llama.fi'
-              ? 100
-              : 40;
-  const authenticated = target.searchParams.has('apikey') || host.endsWith('.g.alchemy.com');
+  const keyHeaders = hostHeaders(host),
+    authenticated =
+      target.searchParams.has('apikey') || host.endsWith('.g.alchemy.com') || Object.keys(keyHeaders).length > 0;
   for (let attempt = 0; attempt <= (options.retries ?? 1); attempt++) {
     if (operation.aborted) throw aborted(operation);
-    const now = Date.now(),
-      when = Math.max(now, hostSchedule.get(host) || 0);
-    if (when - now > MAX_QUEUE_WAIT_MS) throw Error(host + ': очередь запросов занята. Повторите позже.');
-    hostSchedule.set(host, when + interval);
-    if (when > now) await pause(when - now, operation);
+    const wait = reserveHost(host);
+    if (wait) await pause(wait, operation);
     const controller = new AbortController(),
       onAbort = () => controller.abort(aborted(operation)),
       timer = setTimeout(
@@ -236,7 +221,11 @@ export async function read(
             response = await fetch(url, {
               signal: controller.signal,
               redirect: authenticated ? 'error' : 'follow',
-              headers: { accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+              headers: {
+                accept: 'application/json',
+                ...(body ? { 'Content-Type': 'application/json' } : {}),
+                ...keyHeaders,
+              },
               ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
             });
           } catch {
@@ -249,6 +238,8 @@ export async function read(
                 ? Number(retryAfter) * 1000
                 : Math.max(0, Date.parse(retryAfter) - Date.now())
               : 0;
+            if (response.status === 429)
+              suspendHost(host, retryAfterMs || suspensionMs((await response.text().catch(() => '')).slice(0, 2000)));
             throw Object.assign(new Error(`${host}: HTTP ${response.status}`), {
               status: response.status,
               retryAfterMs,

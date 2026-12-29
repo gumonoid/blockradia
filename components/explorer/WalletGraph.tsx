@@ -112,7 +112,8 @@ export default function WalletGraph({
   const undoStack = useRef<any[]>([]),
     stateRef = useRef<any>(null),
     restoredSnapshot = useRef<any>(null),
-    initialFit = useRef(false);
+    // Keep the whole graph in view while history loads, until the user takes over the view.
+    autoFit = useRef(!bundle.graphSnapshot);
   const [undoCount, setUndoCount] = useState(0),
     [pinned, setPinned] = useState<string[]>(bundle.graphSnapshot?.pinned || []);
   const [graphFullscreen, setGraphFullscreen] = useState(false);
@@ -194,6 +195,7 @@ export default function WalletGraph({
     if (!node) return;
     setSelected(id);
     setEdgeId('');
+    autoFit.current = false;
     setPan({ x: 500 - node.x * zoom, y: 280 - node.y * zoom });
   }
   function undoExpansion() {
@@ -203,6 +205,7 @@ export default function WalletGraph({
     setNodes(previous.nodes);
     setTransfers(previous.transfers);
     setExpanded(previous.expanded);
+    autoFit.current = false;
     setZoom(previous.zoom);
     setPan(previous.pan);
     setPinned(previous.pinned || []);
@@ -230,6 +233,7 @@ export default function WalletGraph({
       setNodes(saved.nodes || {});
       setTransfers(saved.transfers || []);
       setExpanded(saved.expanded || []);
+      autoFit.current = false;
       setZoom(saved.zoom || 1);
       setPan(saved.pan || { x: 0, y: 0 });
       setPinned(saved.pinned || []);
@@ -238,10 +242,7 @@ export default function WalletGraph({
     } else if (!saved) merge(root, bundle, Object.keys(nodes).length === 0);
   }, [bundle]);
   useEffect(() => {
-    if (Object.keys(nodes).length && !bundle.graphSnapshot && !initialFit.current) {
-      initialFit.current = true;
-      fit();
-    }
+    if (autoFit.current) fit(nodes, 0.5);
   }, [Object.keys(nodes).length]);
   useEffect(() => {
     setNickname(names[aliasKey(network, nodes[selected]?.address || root)] || '');
@@ -441,6 +442,9 @@ export default function WalletGraph({
       setSelected(id);
       setEdgeId('');
     },
+    onRest: (settled) => {
+      if (autoFit.current) fit(settled, 0.5);
+    },
   });
   /** Endpoints and control point of an edge's curve, shared by the path and its amount label. */
   function edgeCurve(e: { from: string; to: string }) {
@@ -468,14 +472,21 @@ export default function WalletGraph({
       sublabel: n.id === canonical || !!getBridgeLabel(network, n.address),
     })),
   );
-  function fit() {
-    const list = Object.values(nodes);
+  /** Shows the whole graph; the automatic fit stops at a readable size, centred on the root wallet. */
+  function fit(target = nodes, minZoom = 0) {
+    const list = Object.values(target);
     if (!list.length) return;
     const minX = Math.min(...list.map((n) => n.x)) - 75,
       maxX = Math.max(...list.map((n) => n.x)) + 75,
       minY = Math.min(...list.map((n) => n.y)) - 70,
       maxY = Math.max(...list.map((n) => n.y)) + 70;
     const z = Math.min(1.4, 940 / (maxX - minX), 510 / (maxY - minY));
+    const center = target[canonical];
+    if (z < minZoom && center) {
+      setZoom(minZoom);
+      setPan({ x: 500 - center.x * minZoom, y: 280 - center.y * minZoom });
+      return;
+    }
     setZoom(z);
     setPan({ x: 500 - ((minX + maxX) / 2) * z, y: 280 - ((minY + maxY) / 2) * z });
   }
@@ -598,7 +609,11 @@ export default function WalletGraph({
         })}
         restore={onProject}
       />
-      <div className="graph-layout">
+      <div
+        className="graph-layout"
+        onPointerDownCapture={() => (autoFit.current = false)}
+        onKeyDownCapture={() => (autoFit.current = false)}
+      >
         <div className="graph-canvas">
           <div className="graph-status">
             <span className="green-dot" />
@@ -804,7 +819,7 @@ export default function WalletGraph({
               <Plus size={16} />
             </button>
             <i />
-            <button onClick={fit}>
+            <button onClick={() => fit()}>
               <Expand size={14} />
               {translate('Вписать')}
             </button>

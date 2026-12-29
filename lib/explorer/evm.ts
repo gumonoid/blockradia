@@ -268,9 +268,15 @@ export async function evm(n: string, action: string, q: string) {
       const alternate = await alternateHistory();
       if (alternate) return alternate;
     }
-    return evmRPC(n, action, q);
+    const fallback = await evmRPC(n, action, q);
+    // Blockscout's public site refuses some connections (Cloudflare check); its API with a key does not.
+    if (action === 'address' && (e as any)?.status === 403 && !process.env.BLOCKSCOUT_API_KEY?.trim())
+      return { ...fallback, warnings: [...((fallback as any).warnings || []), BLOCKSCOUT_KEY_HINT] };
+    return fallback;
   }
 }
+const BLOCKSCOUT_KEY_HINT =
+  'Blockscout отклоняет запросы с этого подключения. Для полной истории добавьте BLOCKSCOUT_API_KEY в файл .env.';
 export async function evmRPC(n: string, action: string, q: string) {
   const c = EVM[n];
   const rpc = (method: string, params: unknown[] = []) =>

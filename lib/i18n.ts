@@ -420,6 +420,10 @@ const messages: Record<string, { en: string; zh: string }> = {
     en: 'Amount',
     zh: '金额',
   },
+  'Blockscout отклоняет запросы с этого подключения. Для полной истории добавьте BLOCKSCOUT_API_KEY в файл .env.': {
+    en: 'Blockscout refuses requests from this connection. For full history add BLOCKSCOUT_API_KEY to the .env file.',
+    zh: 'Blockscout 拒绝来自此连接的请求。如需完整历史，请在 .env 文件中添加 BLOCKSCOUT_API_KEY。',
+  },
   'Перейти к поиску': {
     en: 'Skip to search',
     zh: '跳到搜索',

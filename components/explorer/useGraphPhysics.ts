@@ -19,6 +19,7 @@ export function useGraphPhysics<N extends Body>({
   pan,
   setPan,
   onSelect,
+  onRest,
 }: {
   nodes: Record<string, N>;
   setNodes: Dispatch<SetStateAction<Record<string, N>>>;
@@ -31,6 +32,8 @@ export function useGraphPhysics<N extends Body>({
   setPan: (pan: { x: number; y: number }) => void;
   /** A wallet was pressed: select it (pinned wallets are selected but not dragged). */
   onSelect: (id: string) => void;
+  /** Everything stopped moving; receives the final positions. */
+  onRest?: (nodes: Record<string, N>) => void;
 }) {
   const drag = useRef<any>(null),
     velocities = useRef<Record<string, Velocity>>({}),
@@ -39,6 +42,8 @@ export function useGraphPhysics<N extends Body>({
     nodesRef = useRef<Record<string, N>>({}),
     pinnedRef = useRef<string[]>([]);
   const canonical = rootId;
+  const onRestRef = useRef(onRest);
+  onRestRef.current = onRest;
   nodesRef.current = nodes;
   pinnedRef.current = pinned;
   function tick(time: number) {
@@ -71,7 +76,10 @@ export function useGraphPhysics<N extends Body>({
       setNodes(next);
     }
     if (moving || d?.id) frame.current = requestAnimationFrame(tick);
-    else frame.current = lastFrame.current = 0;
+    else {
+      frame.current = lastFrame.current = 0;
+      onRestRef.current?.(nodesRef.current);
+    }
   }
   function kick() {
     if (!frame.current && alive.current) frame.current = requestAnimationFrame(tick);

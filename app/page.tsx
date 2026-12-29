@@ -649,7 +649,10 @@ export default function Home() {
           for (let batch = 0; batch < (advanced ? 7 : 1); batch++) {
             const d = await fetchExplorer(
               `/api/explorer?network=${network}&action=address&q=${encodeURIComponent(q)}&mode=${mode}&before=${encodeURIComponent(before)}`,
-              { signal: controller.signal, timeoutMs: advanced ? 68000 : 24000 },
+              {
+                signal: controller.signal,
+                timeoutMs: advanced ? 68000 : ['tron', 'ton'].includes(network) ? 48000 : 24000,
+              },
             );
             if (id !== searchId.current) return;
             accumulated =

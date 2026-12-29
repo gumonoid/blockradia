@@ -1,6 +1,7 @@
 // Server-side adapters. Provider URLs are fixed; keys never enter the report.
 import { securityFlags, chains, explorers, stablecoinBlacklists } from './aml-scanner-types.ts';
 import { addressFamily, networkFamily } from './address-normalize.ts';
+import { hostHeaders, reserveHost, suspendHost, suspensionMs } from './host-schedule.ts';
 import type { ScannerFeed, ScannerSource, ScannerFinding } from './aml-scanner-types.ts';
 
 const clean = (value: unknown) =>
@@ -8,18 +9,24 @@ const clean = (value: unknown) =>
 const object = (value: any) => value && typeof value === 'object' && !Array.isArray(value);
 
 async function readJSON(url: string, headers: Record<string, string> = {}, body?: unknown) {
+  const host = new URL(url).hostname,
+    wait = reserveHost(host);
+  if (wait) await new Promise((done) => setTimeout(done, wait));
   const response = await fetch(url, {
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
     headers: {
       accept: 'application/json',
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...hostHeaders(host),
       ...headers,
     },
     redirect: 'error',
     signal: AbortSignal.timeout(6500),
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    if (response.status === 429)
+      suspendHost(host, suspensionMs((await response.text().catch(() => '')).slice(0, 2000)));
+    else await response.body?.cancel();
     throw Error('Source unavailable');
   }
   const reader = response.body?.getReader();

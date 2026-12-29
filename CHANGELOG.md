@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Checked on real wallets, see `docs/LIVE_CHECKS.md`. TRON and TON history no longer breaks on provider limits; an optional `TRONGRID_API_KEY` speeds TRON up.
+- A clean TRON wallet is no longer "risk unknown" only because the optional TRONSCAN key is missing.
+- The graph of a busy wallet is fitted into view while it loads.
+- The interface is served compressed: the main script is about four times smaller.
 - AML: check whether Tether or Circle froze the address (USDT on Ethereum and TRON, USDC on five EVM networks).
 - AML: flag direct and second-hop interaction with Tornado Cash pools and routers.
 - AML: optionally analyse up to 1,000 operations with **Check extended history**; the deep check now covers 12 counterparties.

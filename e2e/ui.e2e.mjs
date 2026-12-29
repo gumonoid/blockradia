@@ -47,6 +47,14 @@ const source = (id, name, url, findings = [], checks = 1) => ({
   findings,
 });
 const frozen = '0x' + 'f'.repeat(40);
+const busy = '0x' + 'b'.repeat(40);
+const busyTransfers = [...Array(24)].map((_, i) => ({
+  ...transfers[0],
+  id: 'b' + i,
+  hash: '0x' + (5000 + i).toString(16).padStart(64, '0'),
+  from: '0x' + (900 + i).toString(16).padStart(40, '0'),
+  to: busy,
+}));
 
 /** Fixture API: answers like the real explorer API, without any network access. */
 function fixture(request) {
@@ -76,8 +84,13 @@ function fixture(request) {
       canonical_address: q,
       source_name: 'Fixture',
       warnings: [],
-      transactions: own ? transactions : [],
-      transfers: own ? transfers : [],
+      transactions:
+        q === busy
+          ? busyTransfers.map((t) => ({ ...transactions[0], hash: t.hash, from: { hash: t.from }, to: { hash: busy } }))
+          : own
+            ? transactions
+            : [],
+      transfers: q === busy ? busyTransfers : own ? transfers : [],
       next_cursor: own ? 'c1' : null,
     });
   }
@@ -283,5 +296,36 @@ test('transaction table: rows, large transfers tab, CSV export and History', asy
   await page.locator('h1', { hasText: 'History' }).waitFor();
   assert.match(await page.locator('main, body').first().innerText(), /0x1111111/);
   assert.deepEqual(errors, []);
+  await close();
+});
+
+test('graph: a busy wallet is fitted into view until the user moves it', async () => {
+  const { page, close } = await open(walletUrl(busy));
+  await page.locator('g.graph-node').nth(24).waitFor();
+  const hidden = () =>
+    page.evaluate(() => {
+      const view = document.querySelector('.graph-svg').getBoundingClientRect();
+      return [...document.querySelectorAll('g.graph-node')].filter((g) => {
+        const r = g.querySelector('circle').getBoundingClientRect();
+        return r.left < view.left || r.right > view.right || r.top < view.top || r.bottom > view.bottom;
+      }).length;
+    });
+  await page.waitForFunction(
+    () => {
+      const now = [...document.querySelectorAll('g.graph-node')].map((g) => g.getAttribute('transform')).join();
+      const still = window.lastLayout === now;
+      window.lastLayout = now;
+      return still;
+    },
+    null,
+    { polling: 500, timeout: 20000 },
+  );
+  await page.waitForTimeout(300);
+  assert.equal(await hidden(), 0);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const view = () => page.locator('.graph-svg > g').getAttribute('transform');
+  const chosen = await view();
+  await page.waitForTimeout(800);
+  assert.equal(await view(), chosen, 'the chosen view is kept');
   await close();
 });
