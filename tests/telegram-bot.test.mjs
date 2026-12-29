@@ -82,7 +82,7 @@ function harness(adminIds = '') {
 test('address detection checks checksums and preserves EVM ambiguity', () => {
   assert.deepEqual(candidates(wallet), ['bitcoin']);
   assert.deepEqual(candidates(wallet.slice(0, -1) + 'U'), []);
-  assert.equal(candidates(eth).length, 5);
+  assert.equal(candidates(eth).length, 6);
   assert.deepEqual(candidates('TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn'), ['tron']);
   assert.deepEqual(candidates('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c'), ['ton']);
   assert.deepEqual(candidates('So11111111111111111111111111111111111111112'), ['solana']);
@@ -111,9 +111,9 @@ test('ambiguous EVM wallet offers all chains and does not guess one', async () =
   const h = harness();
   try {
     await h.bot.handle(h.message(eth));
-    assert.equal(h.reads.filter((r) => r.action === 'balance').length, 5);
+    assert.equal(h.reads.filter((r) => r.action === 'balance').length, 6);
     assert.equal(h.reads.filter((r) => r.action === 'address').length, 0);
-    assert.equal(h.calls.at(-1).body.reply_markup.inline_keyboard.length, 5);
+    assert.equal(h.calls.at(-1).body.reply_markup.inline_keyboard.length, 6);
   } finally {
     h.store.close();
   }

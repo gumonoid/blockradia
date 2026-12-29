@@ -1,3 +1,4 @@
+import { BNB_RPC, bnbTokens } from '../lib/bnb.ts';
 import { readBoundedJSON, portfolioResponseLimit } from '../lib/bounded-json.ts';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { createHash } from 'node:crypto';
@@ -118,7 +119,7 @@ async function json(url, body) {
   return data;
 }
 const hosts = { ethereum: 'eth', base: 'base', arbitrum: 'arbitrum', polygon: 'polygon', optimism: 'optimism' };
-const alchemy = { ethereum: 'eth', base: 'base', arbitrum: 'arb', polygon: 'polygon', optimism: 'opt' };
+const alchemy = { ethereum: 'eth', base: 'base', arbitrum: 'arb', polygon: 'polygon', optimism: 'opt', bnb: 'bnb' };
 function amount(raw, decimals) {
   if (
     String(raw).length > 128 ||
@@ -158,9 +159,10 @@ async function tokenBalances(network, address) {
         return [];
       }
     });
-  if (hosts[network]) {
+  if (alchemy[network]) {
     source = 'Blockscout token balances';
     try {
+      if (!hosts[network]) throw Error('No public indexer for this network');
       const data = await json(
         'https://' + hosts[network] + '.blockscout.com/api/v2/addresses/' + q + '/token-balances',
       );
@@ -174,30 +176,54 @@ async function tokenBalances(network, address) {
       }));
     } catch (error) {
       const key = process.env.ALCHEMY_API_KEY;
-      if (!key) throw error;
-      source = 'Alchemy token balances';
-      const endpoint = 'https://' + alchemy[network] + '-mainnet.g.alchemy.com/v2/' + encodeURIComponent(key);
-      const rpc = async (method, params) => (await json(endpoint, { jsonrpc: '2.0', id: 1, method, params })).result;
-      const data = await rpc('alchemy_getTokenBalances', [address, 'erc20', { maxCount: 100 }]);
-      if (!Array.isArray(data?.tokenBalances)) throw Error('Token balances unavailable');
-      const tokens = take(data.tokenBalances).filter(
-        (t) => !t.error && /^0x[0-9a-f]{1,64}$/i.test(t.tokenBalance) && BigInt(t.tokenBalance) > 0n,
-      );
-      partial = partial || !!data.pageKey || tokens.length > 10;
-      await Promise.all(
-        tokens.slice(0, 10).map(async (token) => {
-          try {
-            const meta = await rpc('alchemy_getTokenMetadata', [token.contractAddress]);
-            rows.push({
-              asset: token.contractAddress,
-              symbol: meta.symbol || token.contractAddress,
-              balance: amount(BigInt(token.tokenBalance).toString(), meta.decimals),
+      if (!key && network === 'bnb') {
+        // Balances of the major tokens, read one by one from a public node.
+        const balances = await Promise.allSettled(
+          bnbTokens.map(async (token) => {
+            const data = '0x70a08231' + address.slice(2).toLowerCase().padStart(64, '0');
+            const answer = await json(BNB_RPC, {
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'eth_call',
+              params: [{ to: token.address, data }, 'latest'],
             });
-          } catch {
-            partial = true;
-          }
-        }),
-      );
+            return {
+              asset: token.address,
+              symbol: token.symbol,
+              balance: amount(BigInt(answer.result).toString(), 18),
+            };
+          }),
+        );
+        if (balances.every((r) => r.status === 'rejected')) throw error;
+        rows = balances.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+        partial = true;
+        source = 'Public RPC, major tokens only';
+      } else if (!key) throw error;
+      else {
+        source = 'Alchemy token balances';
+        const endpoint = 'https://' + alchemy[network] + '-mainnet.g.alchemy.com/v2/' + encodeURIComponent(key);
+        const rpc = async (method, params) => (await json(endpoint, { jsonrpc: '2.0', id: 1, method, params })).result;
+        const data = await rpc('alchemy_getTokenBalances', [address, 'erc20', { maxCount: 100 }]);
+        if (!Array.isArray(data?.tokenBalances)) throw Error('Token balances unavailable');
+        const tokens = take(data.tokenBalances).filter(
+          (t) => !t.error && /^0x[0-9a-f]{1,64}$/i.test(t.tokenBalance) && BigInt(t.tokenBalance) > 0n,
+        );
+        partial = partial || !!data.pageKey || tokens.length > 10;
+        await Promise.all(
+          tokens.slice(0, 10).map(async (token) => {
+            try {
+              const meta = await rpc('alchemy_getTokenMetadata', [token.contractAddress]);
+              rows.push({
+                asset: token.contractAddress,
+                symbol: meta.symbol || token.contractAddress,
+                balance: amount(BigInt(token.tokenBalance).toString(), meta.decimals),
+              });
+            } catch {
+              partial = true;
+            }
+          }),
+        );
+      }
     }
   } else if (network === 'solana') {
     source = 'Solana token accounts';

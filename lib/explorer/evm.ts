@@ -1,5 +1,6 @@
 import { alchemyAddress, alchemyNetworks } from '../alchemy.ts';
 import { networkStatistics } from '../network-statistics.ts';
+import { BNB_BACKUP_RPC, BNB_LOG_BLOCKS, bnbTokens } from '../bnb.ts';
 import type { Transfer } from './shared.ts';
 import {
   EVM,
@@ -17,7 +18,19 @@ import {
   withParams,
 } from './shared.ts';
 export const evmSnapshots = new Map<string, { stats?: any; statsAt?: number; chart?: any; chartAt?: number }>();
+/** BNB Chain: full history through Alchemy when a key is set, otherwise a recent sample from a public node. */
+async function bnb(action: string, q: string) {
+  if (action === 'address' && process.env.ALCHEMY_API_KEY)
+    try {
+      const data = await alchemyAddress('bnb', q, process.env.ALCHEMY_API_KEY, read);
+      if (!data.history_error) return data;
+    } catch (e) {
+      if (context.getStore()?.signal.aborted) throw e;
+    }
+  return evmRPC('bnb', action, q);
+}
 export async function evm(n: string, action: string, q: string) {
+  if (n === 'bnb') return bnb(action, q);
   const c = EVM[n],
     base = c.api + '/api/v2';
   if (alchemyNetworks[n] && process.env.ALCHEMY_API_KEY) {
@@ -279,12 +292,16 @@ const BLOCKSCOUT_KEY_HINT =
   'Blockscout отклоняет запросы с этого подключения. Для полной истории добавьте BLOCKSCOUT_API_KEY в файл .env.';
 export async function evmRPC(n: string, action: string, q: string) {
   const c = EVM[n];
-  const rpc = (method: string, params: unknown[] = []) =>
-    read(
-      c.rpc,
-      { jsonrpc: '2.0', id: 1, method, params },
-      { timeoutMs: method === 'eth_call' ? 2000 : method === 'eth_getLogs' ? 3500 : 5000, retries: 0 },
-    ).then((d) => d.result);
+  const rpc = (method: string, params: unknown[] = []) => {
+    const ask = (url: string) =>
+      read(
+        url,
+        { jsonrpc: '2.0', id: 1, method, params },
+        { timeoutMs: method === 'eth_call' ? 2000 : method === 'eth_getLogs' ? 3500 : 5000, retries: 0 },
+      ).then((d) => d.result);
+    // The backup node refuses log queries, everything else can go there.
+    return n === 'bnb' && method !== 'eth_getLogs' ? ask(c.rpc).catch(() => ask(BNB_BACKUP_RPC)) : ask(c.rpc);
+  };
   const tx = (t: any, stamp?: string) => ({
     hash: t.hash,
     from: { hash: t.from },
@@ -378,19 +395,27 @@ export async function evmRPC(n: string, action: string, q: string) {
     rpc('eth_blockNumber'),
   ]);
   const latest = parseInt(head, 16),
-    start = '0x' + Math.max(0, latest - 1999).toString(16),
+    start = '0x' + Math.max(0, latest - (n === 'bnb' ? BNB_LOG_BLOCKS : 1999)).toString(16),
     topic = '0x' + q.slice(2).padStart(64, '0').toLowerCase(),
     signature = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const range = {
+    fromBlock: start,
+    toBlock: head,
+    ...(n === 'bnb' ? { address: bnbTokens.map((t) => t.address) } : {}),
+  };
   const logs = await Promise.allSettled([
-    rpc('eth_getLogs', [{ fromBlock: start, toBlock: head, topics: [signature, topic] }]),
-    rpc('eth_getLogs', [{ fromBlock: start, toBlock: head, topics: [signature, null, topic] }]),
+    rpc('eth_getLogs', [{ ...range, topics: [signature, topic] }]),
+    rpc('eth_getLogs', [{ ...range, topics: [signature, null, topic] }]),
   ]);
   const all = logs
     .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
     .filter((l: any) => l.topics.length === 3 && l.data !== '0x');
   const unique = [...new Map(all.map((l: any) => [l.transactionHash + ':' + l.logIndex, l])).values()] as any[];
-  const contracts = [...new Set(unique.map((l) => l.address))].slice(0, 6);
-  const tokens = new Map<string, any>();
+  unique.sort((a, b) => parseInt(a.blockNumber, 16) - parseInt(b.blockNumber, 16));
+  const tokens = new Map<string, any>(
+    n === 'bnb' ? bnbTokens.map((t) => [t.address, { dec: 18, symbol: t.symbol }]) : [],
+  );
+  const contracts = [...new Set(unique.map((l) => l.address))].filter((a) => !tokens.has(a)).slice(0, 6);
   await Promise.all(
     contracts.map(async (address) => {
       try {
@@ -430,7 +455,7 @@ export async function evmRPC(n: string, action: string, q: string) {
           Math.min(token.dec, 36),
           token.symbol,
           l.address,
-          undefined,
+          /^0x[\da-f]+$/i.test(l.blockTimestamp || '') ? iso(parseInt(l.blockTimestamp, 16) * 1000) : undefined,
           'token',
         );
       return x ? [x] : [];
@@ -439,6 +464,7 @@ export async function evmRPC(n: string, action: string, q: string) {
     hash: t.hash,
     from: { hash: t.from },
     to: { hash: t.to },
+    timestamp: t.timestamp,
     method: 'ERC20 Transfer',
     status: 'ok',
     token_amount: t.amount,
@@ -456,7 +482,9 @@ export async function evmRPC(n: string, action: string, q: string) {
       ...(logs.some((r) => r.status === 'rejected')
         ? ['Часть запросов ERC-20 отклонена RPC. Отсутствие связей не означает отсутствие переводов.']
         : []),
-      'Использован резервный RPC; история за пределами диапазона не загружается.',
+      n === 'bnb'
+        ? 'BNB Chain без ключа Alchemy: только переводы 10 основных токенов примерно за последний час. Для полной истории добавьте ALCHEMY_API_KEY в файл .env.'
+        : 'Использован резервный RPC; история за пределами диапазона не загружается.',
     ],
   };
 }

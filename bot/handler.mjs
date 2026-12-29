@@ -48,7 +48,7 @@ const help = [
   '/timezone Europe/Kyiv — display timezone',
   '/autodetect on|off — group administrators',
   '/privacy — storage and sources · /delete_me — erase personal saved data',
-  'BTC / ETH / TRX / SOL / TON / Base / Arbitrum / POL / Optimism',
+  'BTC / ETH / TRX / SOL / TON / Base / Arbitrum / POL / Optimism / BNB',
   'В группе отправьте адрес кошелька. Для получения всех сообщений включите доступ через BotFather → /setprivacy → Disable.',
 ].join('\n');
 const aliases = {
@@ -58,6 +58,7 @@ const aliases = {
   sol: 'solana',
   gram: 'ton',
   pol: 'polygon',
+  bsc: 'bnb',
   arb: 'arbitrum',
   op: 'optimism',
 };
@@ -199,7 +200,9 @@ export function createBot({ api, store, explorer: fetchExplorer, username, admin
       const labelKey =
         network +
         ':' +
-        (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network) ? address.toLowerCase() : address);
+        (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network)
+          ? address.toLowerCase()
+          : address);
       await say(
         chat,
         walletText(network, address, bundle, market?.price, labels[labelKey]) +
@@ -949,7 +952,9 @@ export function createBot({ api, store, explorer: fetchExplorer, username, admin
       const labelKey =
         network +
         ':' +
-        (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network) ? address.toLowerCase() : address);
+        (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network)
+          ? address.toLowerCase()
+          : address);
       if (Object.keys(labels).length >= 200 && !Object.hasOwn(labels, labelKey)) {
         await say(chat, 'Nickname limit reached.');
         return;

@@ -12,6 +12,8 @@ Run on 2026-12-22 and 2026-12-29 against the live public providers, in local (Do
 | OFAC listed, also frozen | TRON | `TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d` | critical | Critical risk, 7 findings |
 | Ordinary | Solana | `BFWFTgWiqwQGUAEKBtwXKXpTKJ624Tx27WJxbTGQRvcw` | no findings | Low risk; loading took from 23 seconds to over 2 minutes |
 | Ordinary | GRAM(TON) | `UQBKbCekL5PMoWEJIWCminnxGhiICU6iQaw8g-pVZvNQt8mu` | unknown | Risk unknown: OFAC lists no TON addresses |
+| Ordinary, very active | BNB Chain | `0x4540c69b4d42d190c99afce5a0aa4912beb6acb6` | sample only | 100 wallets in the graph; risk unknown, because history without an Alchemy key is a sample |
+| OFAC listed EVM key | BNB Chain | `0x53b6936513e738f44FB50d2b9476730C0Ab3Bfc1` | critical | Critical risk |
 
 Contract calls on Ethereum: all 127 EVM addresses in the OFAC snapshot are blacklisted by both USDT and USDC; 15 random transaction senders are not. All 20 Ethereum mixer entries are deployed contracts.
 
@@ -27,4 +29,5 @@ Contract calls on Ethereum: all 127 EVM addresses in the OFAC snapshot are black
 
 - Ethereum and other EVM history: Blockscout answered with a Cloudflare check from the test network. The app then falls back to RPC, which has no long history, and suggests `BLOCKSCOUT_API_KEY`.
 - A wallet that used a mixer on live data, because it needs that history. Covered by tests with fixtures.
+- BNB Chain history with an Alchemy key: covered by tests with fixtures.
 - Arbitrum, Optimism and Polygon, Chainalysis and TRONSCAN with a key.

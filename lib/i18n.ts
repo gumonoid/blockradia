@@ -428,6 +428,11 @@ const messages: Record<string, { en: string; zh: string }> = {
     en: 'Skip to search',
     zh: '跳到搜索',
   },
+  'BNB Chain без ключа Alchemy: только переводы 10 основных токенов примерно за последний час. Для полной истории добавьте ALCHEMY_API_KEY в файл .env.':
+    {
+      en: 'BNB Chain without an Alchemy key: only transfers of 10 major tokens from about the last hour. For full history add ALCHEMY_API_KEY to the .env file.',
+      zh: '未配置 Alchemy 密钥的 BNB Chain：仅显示最近约一小时内 10 种主要代币的转账。如需完整历史，请在 .env 文件中添加 ALCHEMY_API_KEY。',
+    },
   Недоступно: {
     en: 'Unavailable',
     zh: '不可用',

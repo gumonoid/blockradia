@@ -198,6 +198,7 @@ async function balanceOnly(n: string, q: string) {
       };
     } catch (e) {
       if (context.getStore()?.signal.aborted) throw e;
+      if (!c.api) return evm(n, 'address', q);
       const d = await optionalRead(c.api + '/api/v2/addresses/' + q);
       return { data: d, canonical_address: d.hash || q, source: c.api, source_name: 'Blockscout' };
     }

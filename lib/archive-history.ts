@@ -1,3 +1,4 @@
+import { BNB_BACKUP_RPC } from './bnb.ts';
 type Read = (url: string, body?: unknown, options?: { timeoutMs?: number; retries?: number }) => Promise<any>;
 type Dependencies = {
   read: Read;
@@ -165,6 +166,7 @@ export async function archiveHistory(network: string, start: number, end: number
       arbitrum: 'https://arbitrum-one-rpc.publicnode.com',
       base: 'https://base-rpc.publicnode.com',
       optimism: 'https://optimism-rpc.publicnode.com',
+      bnb: BNB_BACKUP_RPC,
     };
     const chains: Record<string, string> = {
       ethereum: 'eth-mainnet',
@@ -172,6 +174,7 @@ export async function archiveHistory(network: string, start: number, end: number
       polygon: 'polygon-mainnet',
       arbitrum: 'arb-mainnet',
       optimism: 'opt-mainnet',
+      bnb: 'bnb-mainnet',
     };
     const alchemyRPC = process.env.ALCHEMY_API_KEY
       ? 'https://' + chains[network] + '.g.alchemy.com/v2/' + encodeURIComponent(process.env.ALCHEMY_API_KEY)
@@ -244,6 +247,7 @@ export async function archiveHistory(network: string, start: number, end: number
           offset: '100',
         });
       try {
+        if (!evm.api) throw Error('No public indexer for this network');
         const response = await d.read(url);
         if (!Array.isArray(response.result)) throw Error('Indexer archive unavailable');
         return done(

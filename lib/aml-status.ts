@@ -1,7 +1,7 @@
 import sources from './aml-additional.json' with { type: 'json' };
 import { screenSanctions } from './sanctions.ts';
 import { currentAdditionalSources } from './aml-refresh.ts';
-const evm = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'];
+const evm = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'];
 export function additionalSignals(network: string, address: string) {
   if (!evm.includes(network)) return [];
   return currentAdditionalSources().flatMap((s) =>

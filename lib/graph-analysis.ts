@@ -14,7 +14,7 @@ export type GraphTransfer = {
   co_inputs?: string[];
 };
 
-const EVM = ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'];
+const EVM = ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'];
 const keyOf = (network: string, address: string) => (EVM.includes(network) ? address.toLowerCase() : address);
 
 // ---------------------------------------------------------------------------
@@ -129,6 +129,7 @@ const BRIDGES: Record<string, Record<string, BridgeLabel>> = {
     },
   },
   polygon: {},
+  bnb: {},
 };
 export function getBridgeLabel(network: string, address: string): BridgeLabel | undefined {
   if (!address) return undefined;

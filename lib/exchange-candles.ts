@@ -9,6 +9,7 @@ const pairs: Record<string, string> = {
   tron: 'TRXUSD',
   ton: 'TONUSD',
   polygon: 'POLUSD',
+  bnb: 'BNBUSD',
 };
 export type ExchangeCandle = {
   date: string;

@@ -15,7 +15,18 @@ const rows = (minutes, count, clock = now) =>
     3,
   ]);
 
-for (const network of ['bitcoin', 'ethereum', 'solana', 'tron', 'ton', 'base', 'arbitrum', 'polygon', 'optimism'])
+for (const network of [
+  'bitcoin',
+  'ethereum',
+  'solana',
+  'tron',
+  'ton',
+  'base',
+  'arbitrum',
+  'polygon',
+  'optimism',
+  'bnb',
+])
   for (const [period, interval, wanted] of [
     ['24Ч', 60, 24],
     ['7Д', 240, 42],
@@ -72,7 +83,18 @@ test('invalid, out-of-window and future rows are rejected rather than padded wit
   assert.throws(() => parseExchangeCandles([valid[0]], 1, 60, now), /Insufficient/);
   assert.throws(() => parseExchangeCandles(valid, 0, 60, now), /Invalid/);
 });
-for (const network of ['bitcoin', 'ethereum', 'solana', 'tron', 'ton', 'base', 'arbitrum', 'polygon', 'optimism'])
+for (const network of [
+  'bitcoin',
+  'ethereum',
+  'solana',
+  'tron',
+  'ton',
+  'base',
+  'arbitrum',
+  'polygon',
+  'optimism',
+  'bnb',
+])
   for (const period of ['1Ч', '4Ч'])
     test(network + ' ' + period + ' uses a real USD pair and the correct bar interval', async () => {
       let requested;

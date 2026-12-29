@@ -37,6 +37,7 @@ test('exchange labels cover all supported networks without guessing unknown addr
   assert.deepEqual([...new Set(exchangeAddresses.map((r) => r.network))].sort(), [
     'arbitrum',
     'base',
+    'bnb',
     'ethereum',
     'optimism',
     'polygon',

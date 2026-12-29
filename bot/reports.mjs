@@ -53,7 +53,7 @@ export function transactionRows(network, bundle, { status = 'all', query = '', f
     const key = (value) =>
       network === 'ton'
         ? displayWalletAddress(network, value || '')
-        : ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network)
+        : ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network)
           ? String(value || '').toLowerCase()
           : value;
     rows = rows.filter((t) => key(status === 'incoming' ? t.to?.hash : t.from?.hash) === key(address));

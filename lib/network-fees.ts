@@ -15,6 +15,7 @@ const endpoints: Record<string, string[]> = {
   arbitrum: ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com'],
   polygon: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
   optimism: ['https://mainnet.optimism.io', 'https://optimism-rpc.publicnode.com'],
+  bnb: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.bnbchain.org'],
 };
 function mean(values: unknown[], scale: number) {
   const valid = values.flatMap((value) => {

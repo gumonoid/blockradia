@@ -811,7 +811,8 @@ export default function Home() {
     wallet: result?.kind === 'address' ? result.query : '',
     decimals: chain.dec,
     symbol: chain.symbol,
-    normalize: (a) => (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network) ? a.toLowerCase() : a),
+    normalize: (a) =>
+      ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network) ? a.toLowerCase() : a,
     identity: (a) =>
       displayWalletAddress(network, a) +
       ' ' +

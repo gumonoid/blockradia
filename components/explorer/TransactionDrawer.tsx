@@ -96,7 +96,9 @@ export default function TransactionDrawer({
   const native = data?.value != null && !data?.token_amount;
   const nickname = (a: string) =>
     names[
-      network + ':' + (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network) ? a.toLowerCase() : a)
+      network +
+        ':' +
+        (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network) ? a.toLowerCase() : a)
     ];
   const wallet = (a?: string) => (
     <WalletAddress

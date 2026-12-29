@@ -7,6 +7,7 @@ export const networkUnits: Record<string, { symbol: string; decimals: number }> 
   base: { symbol: 'ETH', decimals: 18 },
   arbitrum: { symbol: 'ETH', decimals: 18 },
   polygon: { symbol: 'POL', decimals: 18 },
+  bnb: { symbol: 'BNB', decimals: 18 },
   optimism: { symbol: 'ETH', decimals: 18 },
 };
 export function localDay(date: Date) {

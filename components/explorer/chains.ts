@@ -93,6 +93,16 @@ export const chains = [
     dec: 18,
   },
   {
+    id: 'bnb',
+    name: 'BNB Chain',
+    symbol: 'BNB',
+    icon: '◈',
+    color: '#d9a400',
+    scan: 'https://bscscan.com',
+    example: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+    dec: 18,
+  },
+  {
     id: 'optimism',
     name: 'Optimism',
     symbol: 'ETH',

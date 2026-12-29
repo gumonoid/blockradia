@@ -231,7 +231,7 @@ export default function AMLPanel({
         ? `${hopsOk}/${deep.secondHop.length} ${w('историй')} · ${deep.secondHop.reduce((n, h) => n + h.counterparties, 0)} ${w('адресов')}`
         : '—',
     ],
-    ...(['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'].includes(network)
+    ...(['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'].includes(network)
       ? [
           [
             !review.additionalStale,

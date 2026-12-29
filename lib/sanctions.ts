@@ -22,6 +22,7 @@ const nativeTags: Record<string, string[]> = {
   solana: ['SOL'],
   ton: ['TON'],
   polygon: ['MATIC', 'POL'],
+  bnb: ['BNB', 'BSC'],
   base: [],
   arbitrum: ['ARB'],
   optimism: [],
