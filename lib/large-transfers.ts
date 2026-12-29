@@ -1,6 +1,7 @@
 type Transaction = { value?: string | number; token_amount?: string; token_symbol?: string };
 export const largeTransferRules: Record<string, { symbol: string; decimals: number; minimum: string }> = {
   bitcoin: { symbol: 'BTC', decimals: 8, minimum: '0.1' },
+  litecoin: { symbol: 'LTC', decimals: 8, minimum: '150' },
   ethereum: { symbol: 'ETH', decimals: 18, minimum: '10' },
   base: { symbol: 'ETH', decimals: 18, minimum: '10' },
   arbitrum: { symbol: 'ETH', decimals: 18, minimum: '10' },

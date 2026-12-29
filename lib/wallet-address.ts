@@ -26,7 +26,7 @@ export function shortWalletAddress(address: string): string {
 /** Stable identity for verified addresses, preserving case on Base58 networks. */
 export function walletIdentity(network: string, address: string): string {
   if (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network)) return address.toLowerCase();
-  if (network === 'bitcoin' && /^bc1/i.test(address)) return address.toLowerCase();
+  if (/^(bc1|ltc1)/i.test(address) && ['bitcoin', 'litecoin'].includes(network)) return address.toLowerCase();
   if (network !== 'ton') return address;
   if (/^(0|-1):[0-9a-f]{64}$/i.test(address)) return address.toLowerCase();
   try {

@@ -1,11 +1,55 @@
 import type { Transfer } from './shared.ts';
 import { read, iso, transfer, currentCursor, writeCursor } from './shared.ts';
+type Chain = { name: string; symbol: string; apis: { url: string; name: string }[]; times: string };
+/** Bitcoin-like chains served by Esplora-compatible APIs. */
+const chains = {
+  bitcoin: {
+    name: 'Bitcoin',
+    symbol: 'BTC',
+    apis: [
+      { url: 'https://blockstream.info/api', name: 'Blockstream Esplora' },
+      { url: 'https://mempool.space/api', name: 'mempool.space' },
+    ],
+    times: 'https://mempool.space/api/v1/transaction-times',
+  },
+  litecoin: {
+    name: 'Litecoin',
+    symbol: 'LTC',
+    apis: [{ url: 'https://litecoinspace.org/api', name: 'litecoinspace.org' }],
+    times: 'https://litecoinspace.org/api/v1/transaction-times',
+  },
+} satisfies Record<string, Chain>;
+export type UtxoNetwork = keyof typeof chains;
+export const isUtxo = (network: string): network is UtxoNetwork => Object.hasOwn(chains, network);
+
+/**
+ * Litecoin's private pool (MWEB). The last transaction of a block carries the whole pool balance
+ * forward in one output; that balance is not a payment, so it is left out of outputs and sums.
+ */
+const isPool = (output: any) => /^5820[0-9a-f]{64}$/.test(output?.scriptpubkey || '');
+const outputs = (t: any): any[] => (t.vout || []).filter((v: any) => !isPool(v));
+/** Input addresses. Withdrawals from the pool come from the pool itself, not from others' deposits beside it. */
+function inputs(t: any): string[] {
+  const prevouts = (t.vin || []).map((v: any) => v.prevout).filter((v: any) => v?.scriptpubkey_address),
+    pool = prevouts.find(isPool);
+  return pool ? [pool.scriptpubkey_address] : [...new Set<string>(prevouts.map((v: any) => v.scriptpubkey_address))];
+}
+const row = (t: any) => ({
+  hash: t.txid,
+  from: { hash: inputs(t)[0] },
+  to: { hash: outputs(t).find((v) => v.scriptpubkey_address)?.scriptpubkey_address },
+  value: outputs(t).reduce((sum, v) => sum + v.value, 0),
+  method: (t.vin || []).some((v: any) => isPool(v.prevout)) ? 'MWEB' : 'UTXO',
+});
+
 export async function bitcoinDateHistory(
   start: number,
   end: number,
   address: string,
   readJSON: (url: string) => Promise<any>,
+  network: UtxoNetwork = 'bitcoin',
 ) {
+  const { apis, name }: Chain = chains[network];
   if (
     !Number.isSafeInteger(start) ||
     !Number.isSafeInteger(end) ||
@@ -14,13 +58,13 @@ export async function bitcoinDateHistory(
     end > Date.now() + 86400000
   )
     throw Error('Invalid history date range');
-  let origin = 'https://blockstream.info/api';
+  let api = apis[0];
   const get = async (path: string) => {
     try {
-      return await readJSON(origin + path);
+      return await readJSON(api.url + path);
     } catch {
-      origin = origin.includes('blockstream') ? 'https://mempool.space/api' : 'https://blockstream.info/api';
-      return readJSON(origin + path);
+      api = apis.find((other) => other !== api) || api;
+      return readJSON(api.url + path);
     }
   };
   const begin = Math.floor(start / 1000),
@@ -31,7 +75,7 @@ export async function bitcoinDateHistory(
     let cursor = '';
     for (let page = 0; page < 80; page++) {
       const rows = await get('/address/' + encodeURIComponent(address) + '/txs/chain' + (cursor ? '/' + cursor : ''));
-      if (!Array.isArray(rows)) throw Error('Invalid Bitcoin history response');
+      if (!Array.isArray(rows)) throw Error(`Invalid ${name} history response`);
       if (!rows.length) break;
       for (const tx of rows)
         if (tx.status?.confirmed && tx.status.block_time >= begin && tx.status.block_time <= until)
@@ -44,7 +88,7 @@ export async function bitcoinDateHistory(
     }
   } else {
     const tip = Number(await get('/blocks/tip/height'));
-    if (!Number.isSafeInteger(tip) || tip < 0) throw Error('Invalid Bitcoin tip');
+    if (!Number.isSafeInteger(tip) || tip < 0) throw Error(`Invalid ${name} tip`);
     let lo = 0,
       hi = tip,
       nearest = 0;
@@ -55,7 +99,7 @@ export async function bitcoinDateHistory(
       const mid = Math.floor((lo + hi) / 2),
         blocks = await get('/blocks/' + mid),
         block = blocks[0];
-      if (!block || !Number.isFinite(block.timestamp)) throw Error('Invalid Bitcoin block time');
+      if (!block || !Number.isFinite(block.timestamp)) throw Error(`Invalid ${name} block time`);
       if (block.timestamp <= target) {
         nearest = mid;
         lo = mid + 1;
@@ -74,7 +118,7 @@ export async function bitcoinDateHistory(
         if (block.timestamp < begin || block.timestamp > until) continue;
         for (let offset = 0; offset < block.tx_count && found.size < 100; offset += 25) {
           const rows = await get('/block/' + block.id + '/txs' + (offset ? '/' + offset : ''));
-          if (!Array.isArray(rows)) throw Error('Invalid Bitcoin transactions');
+          if (!Array.isArray(rows)) throw Error(`Invalid ${name} transactions`);
           for (const tx of rows)
             if (tx.status?.confirmed && tx.status.block_time >= begin && tx.status.block_time <= until)
               found.set(tx.txid, tx);
@@ -92,53 +136,47 @@ export async function bitcoinDateHistory(
     .sort((a, b) => b.status.block_time - a.status.block_time || b.status.block_height - a.status.block_height)
     .slice(0, 100)
     .map((t) => ({
-      hash: t.txid,
-      from: { hash: t.vin?.find((v: any) => v.prevout?.scriptpubkey_address)?.prevout.scriptpubkey_address },
-      to: { hash: t.vout?.find((v: any) => v.scriptpubkey_address)?.scriptpubkey_address },
-      value: (t.vout || []).reduce((sum: number, v: any) => sum + v.value, 0),
+      ...row(t),
       timestamp: new Date(t.status.block_time * 1000).toISOString(),
       block_number: t.status.block_height,
       status: 'ok',
-      method: 'UTXO',
     }));
   return {
     transactions,
-    source: origin,
-    source_name: origin.includes('blockstream') ? 'Blockstream Esplora' : 'mempool.space',
+    source: api.url,
+    source_name: api.name,
     partial_history: partial,
     range: { start, end },
     fetched_at: new Date().toISOString(),
   };
 }
-export async function bitcoin(action: string, q: string) {
-  const base = 'https://blockstream.info/api';
-  let provider = base;
+export async function bitcoin(action: string, q: string, network: UtxoNetwork = 'bitcoin') {
+  const { apis, name, symbol, times: timesURL }: Chain = chains[network];
+  let api = apis[0];
+  if (/^(bc1|ltc1)/i.test(q)) q = q.toLowerCase();
   const get = async (path: string) => {
     try {
-      return await read(provider + path, undefined, { timeoutMs: 4000, retries: 0 });
+      return await read(api.url + path, undefined, { timeoutMs: 4000, retries: 0 });
     } catch {
-      provider = provider === base ? 'https://mempool.space/api' : base;
-      return read(provider + path, undefined, { timeoutMs: 4000, retries: 0 });
+      api = apis.find((other) => other !== api) || api;
+      return read(api.url + path, undefined, { timeoutMs: 4000, retries: 0 });
     }
   };
   const pack = (list: any[], focus = '') => {
     const transactions = list.map((t) => ({
-      hash: t.txid,
-      from: { hash: t.vin.find((v: any) => v.prevout?.scriptpubkey_address)?.prevout.scriptpubkey_address },
-      to: { hash: t.vout.find((v: any) => v.scriptpubkey_address)?.scriptpubkey_address },
-      value: t.vout.reduce((s: number, v: any) => s + v.value, 0),
+      ...row(t),
       timestamp: t.status.block_time ? iso(t.status.block_time * 1000) : undefined,
       block_number: t.status.block_height,
       status: t.status.confirmed ? 'ok' : 'pending',
-      method: 'UTXO',
     }));
     const transfers: Transfer[] = [];
     for (const t of list) {
-      const senders = [...new Set<string>(t.vin.map((v: any) => v.prevout?.scriptpubkey_address).filter(Boolean))];
+      const senders = inputs(t);
       if (!senders.length) continue;
       const time = t.status.block_time ? iso(t.status.block_time * 1000) : undefined;
       if (senders.length === 1) {
         t.vout.forEach((v: any, i: number) => {
+          if (isPool(v)) return;
           const x = transfer(
             t.txid + ':' + i,
             t.txid,
@@ -146,7 +184,7 @@ export async function bitcoin(action: string, q: string) {
             v.scriptpubkey_address,
             v.value,
             8,
-            'BTC',
+            symbol,
             'native',
             time,
           );
@@ -158,6 +196,7 @@ export async function bitcoin(action: string, q: string) {
       if (!focus) continue;
       const spends = senders.includes(focus);
       t.vout.forEach((v: any, i: number) => {
+        if (isPool(v)) return;
         if (!spends && v.scriptpubkey_address !== focus) return;
         const x = transfer(
           t.txid + ':' + i,
@@ -166,7 +205,7 @@ export async function bitcoin(action: string, q: string) {
           v.scriptpubkey_address,
           v.value,
           8,
-          'BTC',
+          symbol,
           'native',
           time,
         );
@@ -179,8 +218,7 @@ export async function bitcoin(action: string, q: string) {
     const pending = rows.filter((t) => t.status === 'pending');
     if (!pending.length) return rows;
     const times = await read(
-      'https://mempool.space/api/v1/transaction-times?' +
-        pending.map((t) => 'txId[]=' + encodeURIComponent(t.hash)).join('&'),
+      timesURL + '?' + pending.map((t) => 'txId[]=' + encodeURIComponent(t.hash)).join('&'),
       undefined,
       { timeoutMs: 2500, retries: 0 },
     ).catch(() => []);
@@ -189,7 +227,7 @@ export async function bitcoin(action: string, q: string) {
     });
     return rows;
   };
-  const source = { source: provider, source_name: provider === base ? 'Blockstream Esplora' : 'mempool.space' };
+  const source = () => ({ source: api.url, source_name: api.name });
   if (action === 'overview') {
     const [blocks, recent] = await Promise.all([get('/blocks'), get('/mempool/recent').catch(() => null)]);
     let feedUnavailable = false;
@@ -207,21 +245,21 @@ export async function bitcoin(action: string, q: string) {
       details.flatMap((entry: any) => (entry.status === 'fulfilled' ? pack([entry.value]).transactions : [])),
     );
     return {
-      ...source,
+      ...source(),
       ...bundle,
       transactions: [...new Map([...pending, ...bundle.transactions].map((t) => [t.hash, t])).values()].slice(0, 100),
       warnings: [
         ...(feedUnavailable
-          ? ['Bitcoin transaction feed is temporarily unavailable. Block statistics are available.']
+          ? [`${name} transaction feed is temporarily unavailable. Block statistics are available.`]
           : []),
-        ...(recent === null ? ['Bitcoin mempool feed is temporarily unavailable.'] : []),
+        ...(recent === null ? [`${name} mempool feed is temporarily unavailable.`] : []),
         ...(details.some((entry) => entry.status === 'rejected')
-          ? ['Some pending Bitcoin transactions could not be loaded.']
+          ? [`Some pending ${name} transactions could not be loaded.`]
           : []),
       ],
       stats: { total_blocks: blocks[0].height },
       chart: blocks.map((b: any) => ({ date: iso(b.timestamp * 1000), transactions_count: b.tx_count })),
-      activity_label: 'Transactions in recent Bitcoin blocks',
+      activity_label: `Transactions in recent ${name} blocks`,
     };
   }
   if (action === 'transaction') {
@@ -229,7 +267,7 @@ export async function bitcoin(action: string, q: string) {
       bundle = pack([raw]),
       head = raw.status?.confirmed ? await get('/blocks/tip/height').catch(() => null) : null;
     return {
-      ...source,
+      ...source(),
       ...bundle,
       data: {
         ...bundle.transactions[0],
@@ -250,7 +288,7 @@ export async function bitcoin(action: string, q: string) {
       a.mempool_stats.spent_txo_sum,
     is_contract: false,
   };
-  if (action === 'balance') return { ...source, data, canonical_address: q };
+  if (action === 'balance') return { ...source(), data, canonical_address: q };
   const afterValue = currentCursor()?.after,
     after = typeof afterValue === 'string' && /^[0-9a-f]{64}$/.test(afterValue) ? afterValue : '';
   let history = await get('/address/' + encodeURIComponent(q) + (after ? '/txs/chain/' + after : '/txs')),
@@ -276,7 +314,7 @@ export async function bitcoin(action: string, q: string) {
   await stamp(bundle.transactions);
   const lastConfirmed = page.filter((t: any) => t.status.confirmed).at(-1);
   return {
-    ...source,
+    ...source(),
     data,
     canonical_address: q,
     ...bundle,
@@ -284,7 +322,7 @@ export async function bitcoin(action: string, q: string) {
       !exhausted && !incomplete && lastConfirmed && page.length >= 25
         ? writeCursor({ after: lastConfirmed.txid })
         : null,
-    warnings: incomplete ? ['Some Bitcoin history pages could not be loaded.'] : [],
+    warnings: incomplete ? [`Some ${name} history pages could not be loaded.`] : [],
     coverage:
       'Up to 100 recent confirmed and pending transactions. Graph shows outputs of single-input-address transactions; multi-party UTXO transactions are omitted to avoid inferred attribution.',
   };

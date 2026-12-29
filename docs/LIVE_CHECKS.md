@@ -14,6 +14,10 @@ Run on 2026-12-22 and 2026-12-29 against the live public providers, in local (Do
 | Ordinary | GRAM(TON) | `UQBKbCekL5PMoWEJIWCminnxGhiICU6iQaw8g-pVZvNQt8mu` | unknown | Risk unknown: OFAC lists no TON addresses |
 | Ordinary, very active | BNB Chain | `0x4540c69b4d42d190c99afce5a0aa4912beb6acb6` | sample only | 100 wallets in the graph; risk unknown, because history without an Alchemy key is a sample |
 | OFAC listed EVM key | BNB Chain | `0x53b6936513e738f44FB50d2b9476730C0Ab3Bfc1` | critical | Critical risk |
+| Ordinary | Litecoin | `ltc1qz9e3syp89yklyakh57m6ktrqqpdu0le8n097da` | no findings | Low risk |
+| Withdrew from the private MWEB pool | Litecoin | `ltc1q4jx0a0m6xs3a0s0lg8sgv26ncv705yarlx4660` | no findings | Low risk, 180 wallets in the graph |
+| HTX exchange wallet | Litecoin | `MNky8PL58UjL14mcZm3ESvEkYQkzMY9kfu` | labelled | Low risk |
+| OFAC listed | Litecoin | `LNwgtMxcKUQ51dw7bQL1yPQjBVZh6QEqsd` | critical | Critical risk |
 
 Contract calls on Ethereum: all 127 EVM addresses in the OFAC snapshot are blacklisted by both USDT and USDC; 15 random transaction senders are not. All 20 Ethereum mixer entries are deployed contracts.
 

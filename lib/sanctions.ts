@@ -17,6 +17,7 @@ export type SanctionsSnapshot = {
 export type MatchScope = 'network_match' | 'same_key' | 'network_unconfirmed';
 const nativeTags: Record<string, string[]> = {
   bitcoin: ['XBT', 'BTC'],
+  litecoin: ['LTC'],
   ethereum: ['ETH'],
   tron: ['TRX'],
   solana: ['SOL'],

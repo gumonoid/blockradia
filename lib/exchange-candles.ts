@@ -1,6 +1,7 @@
 type Read = (url: string, body?: unknown, options?: { timeoutMs?: number; retries?: number }) => Promise<any>;
 const pairs: Record<string, string> = {
   bitcoin: 'XBTUSD',
+  litecoin: 'LTCUSD',
   ethereum: 'ETHUSD',
   base: 'ETHUSD',
   arbitrum: 'ETHUSD',
@@ -95,7 +96,8 @@ export async function exchangeMarket(network: string, period: string, read: Read
     new URLSearchParams({ pair, interval: String(interval), since: String(since) });
   const data = await read(source, undefined, { timeoutMs: 5000, retries: 0 });
   if (data.error?.length) throw Error('Exchange candles unavailable');
-  const canonical = pair === 'XBTUSD' ? 'XXBTZUSD' : pair === 'ETHUSD' ? 'XETHZUSD' : pair;
+  // Kraken answers older pairs under their legacy names.
+  const canonical = { XBTUSD: 'XXBTZUSD', ETHUSD: 'XETHZUSD', LTCUSD: 'XLTCZUSD' }[pair] || pair;
   const ohlc = parseExchangeCandles(data.result?.[pair] || data.result?.[canonical], interval, wanted, now),
     first = ohlc[0],
     last = ohlc.at(-1)!;

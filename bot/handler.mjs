@@ -48,11 +48,12 @@ const help = [
   '/timezone Europe/Kyiv — display timezone',
   '/autodetect on|off — group administrators',
   '/privacy — storage and sources · /delete_me — erase personal saved data',
-  'BTC / ETH / TRX / SOL / TON / Base / Arbitrum / POL / Optimism / BNB',
+  'BTC / LTC / ETH / TRX / SOL / TON / Base / Arbitrum / POL / Optimism / BNB',
   'В группе отправьте адрес кошелька. Для получения всех сообщений включите доступ через BotFather → /setprivacy → Disable.',
 ].join('\n');
 const aliases = {
   btc: 'bitcoin',
+  ltc: 'litecoin',
   eth: 'ethereum',
   trx: 'tron',
   sol: 'solana',
@@ -145,7 +146,7 @@ export function createBot({ api, store, explorer: fetchExplorer, username, admin
   }
 
   async function lookup(chat, owner, network, address, view = 'wallet', filter = {}) {
-    if (network === 'bitcoin' && /^bc1/i.test(address)) address = address.toLowerCase();
+    if (['bitcoin', 'litecoin'].includes(network) && /^(bc1|ltc1)/i.test(address)) address = address.toLowerCase();
     if (!Object.hasOwn(networks, network) || !candidates(address).includes(network)) {
       await say(chat, 'Check the network and wallet address. Пример /wallet tron T…');
       return;
@@ -359,7 +360,7 @@ export function createBot({ api, store, explorer: fetchExplorer, username, admin
   }
 
   async function watch(chat, owner, network, address, bundle) {
-    if (network === 'bitcoin' && /^bc1/i.test(address)) address = address.toLowerCase();
+    if (['bitcoin', 'litecoin'].includes(network) && /^(bc1|ltc1)/i.test(address)) address = address.toLowerCase();
     if (chat.type !== 'private') {
       await say(chat, 'Open the bot in a private chat and use /watch network address.');
       return;
@@ -815,7 +816,8 @@ export function createBot({ api, store, explorer: fetchExplorer, username, admin
       await say(chat, 'Choose a network with /network. Example: /wallet ethereum 0x…');
       return;
     }
-    const address = network === 'bitcoin' && /^bc1/i.test(args[1] || '') ? args[1].toLowerCase() : args[1];
+    const address =
+      ['bitcoin', 'litecoin'].includes(network) && /^(bc1|ltc1)/i.test(args[1] || '') ? args[1].toLowerCase() : args[1];
     if (['network', 'fees', 'price', 'activity'].includes(command)) {
       const periods = {
         '1h': '1Ч',

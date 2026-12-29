@@ -170,7 +170,8 @@ export function createScannerCollector(
   const cache = new Map<string, { expires: number; value: Promise<ScannerFeed> }>();
   let active = 0;
   return async function collect(network: string, address: string): Promise<ScannerFeed> {
-    if (!['bitcoin', 'solana', 'ton', ...Object.keys(chains)].includes(network)) throw Error('Invalid network');
+    if (!['bitcoin', 'litecoin', 'solana', 'ton', ...Object.keys(chains)].includes(network))
+      throw Error('Invalid network');
     if (!chains[network] && addressFamily(address) !== networkFamily(network)) throw Error('Invalid address');
     if (
       chains[network] &&

@@ -16,6 +16,7 @@ export const EVM: Record<string, { api: string; rpc: string; symbol: string }> =
 };
 export const COINS: Record<string, string> = {
   bitcoin: 'bitcoin',
+  litecoin: 'litecoin',
   ethereum: 'ethereum',
   base: 'ethereum',
   arbitrum: 'ethereum',
@@ -350,6 +351,7 @@ export function transfer(
 }
 export function validAddress(n: string, q: string) {
   if (n === 'bitcoin') return /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[a-zA-Z0-9]{11,87})$/.test(q);
+  if (n === 'litecoin') return /^(?:[LM][1-9A-HJ-NP-Za-km-z]{25,33}|ltc1[a-z0-9]{11,87}|LTC1[A-Z0-9]{11,87})$/.test(q);
   if (EVM[n]) return /^0x[a-fA-F0-9]{40}$/.test(q);
   if (n === 'tron') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(q);
   if (n === 'solana') return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q);

@@ -1,6 +1,6 @@
 # Exchange address labels
 
-Snapshot checked on 2026-11-02: **3326 exact address/network pairs across 81 exchange brands**, covering nine networks (BNB Chain added on 2026-12-29; Bitcoin has none). Counts do not mean that every exchange wallet is known. Private deposit addresses and newly created wallets are often absent from public sources. Historical labels do not guarantee present ownership or continued operation of an exchange.
+Snapshot checked on 2026-11-02: **3382 exact address/network pairs across 81 exchange brands**, covering ten networks (BNB Chain and Litecoin added on 2026-12-29; Bitcoin has none). Counts do not mean that every exchange wallet is known. Private deposit addresses and newly created wallets are often absent from public sources. Historical labels do not guarantee present ownership or continued operation of an exchange.
 
 ## Coverage
 
@@ -10,6 +10,7 @@ Snapshot checked on 2026-11-02: **3326 exact address/network pairs across 81 exc
 | base | 89 |
 | bnb | 249 |
 | ethereum | 1742 |
+| litecoin | 56 |
 | optimism | 118 |
 | polygon | 155 |
 | solana | 343 |
@@ -23,6 +24,7 @@ Snapshot checked on 2026-11-02: **3326 exact address/network pairs across 81 exc
 - [Bybit official October 2026 PoR CSV](https://api2.bybit.com/common-static/por/bybit_por_202610.csv): November was not available at import time. Each asset row maps to its explicitly named chain; aggregate rows are excluded.
 - [tradezon/cex-list](https://github.com/tradezon/cex-list): curated Ethereum exchange addresses; MIT, Ivan Kopeykin.
 - [dawsbot/eth-labels](https://github.com/dawsbot/eth-labels/tree/v1): only `exchange` category account rows with an explicit supported chain ID and matching exchange brand. Token records, exploit/scam tags and charity labels are excluded. MIT, Dawson Botsford; see THIRD_PARTY_NOTICES.md.
+- Litecoin labels come from the same pinned DefiLlama revision, with Base58 checksums verified.
 - BNB Chain labels come from the same pinned DefiLlama and eth-labels revisions. Binance's own BNB Chain wallets are not included: its address API was unreachable at import time.
 - Original ten curated explorer labels are retained, including the MEXC TRON address supplied by the user ([Tokenview](https://trx.tokenview.io/en/address/TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn)).
 

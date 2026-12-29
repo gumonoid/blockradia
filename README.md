@@ -6,7 +6,7 @@
 
 **A self-hosted blockchain explorer and wallet investigation workspace**
 
-Explore ten networks, trace transfers in an interactive graph, and save your research locally.
+Explore eleven networks, trace transfers in an interactive graph, and save your research locally.
 
 [**Run with Docker**](#run-with-docker) · [First investigation](#your-first-investigation) · [Networks](#supported-networks) · [Development](#development)
 
@@ -57,6 +57,7 @@ Base and Polygon wallet history uses Alchemy when `ALCHEMY_API_KEY` is set. Thei
 | Network | Native asset | Date history | Token and graph coverage | Pending feed | Recent history limit |
 | :--- | :---: | :--- | :--- | :---: | :--- |
 | Bitcoin | BTC | Esplora block and address archive | UTXO outputs; graph attribution requires a single input address | Yes | 100 displayed rows |
+| Litecoin | LTC | litecoinspace.org block and address archive | UTXO outputs, as for Bitcoin; payments inside the private MWEB pool are not visible | Yes | 100 displayed rows |
 | Ethereum | ETH | Blockscout or bounded RPC archive | Native, ERC-20 and internal transfers with the indexer | — | Up to 100 rows per indexed stream |
 | TRON | TRX | TronGrid account archive or TRON block archive | Native and TRC-20 transfers | — | 100 native and 100 token operations |
 | Solana | SOL | Solana RPC archive, subject to node retention | Parsed system and supported SPL transfer instructions | — | Up to 100 signatures in extended analysis |
@@ -69,7 +70,7 @@ Base and Polygon wallet history uses Alchemy when `ALCHEMY_API_KEY` is set. Thei
 
 Date search returns up to 100 rows per selected range. Provider availability and retention can reduce coverage. The transaction table displays up to 100 rows, even when the graph loads additional token or internal transfers.
 
-The pending feed shows unconfirmed Bitcoin transactions from the mempool. For other networks, the pending filter applies only to transactions already loaded.
+The pending feed shows unconfirmed Bitcoin and Litecoin transactions from the mempool. For other networks, the pending filter applies only to transactions already loaded.
 
 Kraken supplies USD candles for every price period. DefiLlama provides a line-chart fallback. Activity charts identify whether they show indexed network statistics, RPC performance intervals, or only the downloaded transaction sample.
 

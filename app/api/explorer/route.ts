@@ -19,7 +19,7 @@ import {
 import { market } from '../../../lib/explorer/market.ts';
 import { evm } from '../../../lib/explorer/evm.ts';
 import { tronTx, tronNode, tron } from '../../../lib/explorer/tron.ts';
-import { bitcoinDateHistory, bitcoin } from '../../../lib/explorer/bitcoin.ts';
+import { bitcoinDateHistory, bitcoin, isUtxo } from '../../../lib/explorer/bitcoin.ts';
 import { tonRaw, tonBundle, mergeTonJettons, tonJettons, ton, tonBalance } from '../../../lib/explorer/ton.ts';
 import { solana } from '../../../lib/explorer/solana.ts';
 export { bitcoinDateHistory } from '../../../lib/explorer/bitcoin.ts';
@@ -75,8 +75,8 @@ export async function localExplorer(request: Request) {
         30000,
         65000,
         () =>
-          n === 'bitcoin'
-            ? bitcoinDateHistory(start, end, q, (url) => read(url, undefined, { timeoutMs: 5000, retries: 0 }))
+          isUtxo(n)
+            ? bitcoinDateHistory(start, end, q, (url) => read(url, undefined, { timeoutMs: 5000, retries: 0 }), n)
             : archiveHistory(n, start, end, q, {
                 read,
                 evm: EVM,
@@ -158,8 +158,8 @@ export async function localExplorer(request: Request) {
         pageCursor.run(cursor, () =>
           action === 'fees'
             ? networkFees(n, read)
-            : n === 'bitcoin' && action !== 'market'
-              ? bitcoin(action, q)
+            : isUtxo(n) && action !== 'market'
+              ? bitcoin(action, q, n)
               : action === 'balance'
                 ? balanceOnly(n, q)
                 : action === 'market'

@@ -106,6 +106,16 @@ export async function networkFees(network: string, read: Read): Promise<FeeQuote
     }
     throw Error('Fee providers unavailable');
   }
+  if (network === 'litecoin') {
+    const url = 'https://litecoinspace.org/api/v1/fees/recommended',
+      d = await get(url);
+    return quote(
+      url,
+      'litecoinspace.org',
+      [{ label: 'Комиссия, ~8 минут', value: finite(d.halfHourFee), unit: 'litoshi/vB' }],
+      'Оценка ставки для подтверждения примерно за 3 блока.',
+    );
+  }
   if (network === 'tron') {
     for (const url of [
       'https://api.trongrid.io/wallet/getchainparameters',

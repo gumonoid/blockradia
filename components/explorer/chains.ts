@@ -23,6 +23,16 @@ export const chains = [
     dec: 8,
   },
   {
+    id: 'litecoin',
+    name: 'Litecoin',
+    symbol: 'LTC',
+    icon: 'Ł',
+    color: '#5b7fc7',
+    scan: 'https://litecoinspace.org',
+    example: 'ltc1q4jx0a0m6xs3a0s0lg8sgv26ncv705yarlx4660',
+    dec: 8,
+  },
+  {
     id: 'ethereum',
     name: 'Ethereum',
     symbol: 'ETH',
