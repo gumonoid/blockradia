@@ -9,6 +9,7 @@ export const largeTransferRules: Record<string, { symbol: string; decimals: numb
   solana: { symbol: 'SOL', decimals: 9, minimum: '20' },
   ton: { symbol: 'TON', decimals: 9, minimum: '500' },
   polygon: { symbol: 'POL', decimals: 18, minimum: '10000' },
+  bnb: { symbol: 'BNB', decimals: 18, minimum: '30' },
 };
 function units(value: string, decimals: number) {
   if (!/^\d+(\.\d+)?$/.test(value)) return null;

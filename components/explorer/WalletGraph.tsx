@@ -43,6 +43,7 @@ const NETWORK_NAMES: Record<string, string> = {
   optimism: 'OP Mainnet',
   base: 'Base',
   polygon: 'Polygon',
+  bnb: 'BNB Chain',
   multichain: 'multichain',
 };
 const day = (time: number) =>
@@ -66,7 +67,7 @@ export type Transfer = {
 type Node = { id: string; address: string; x: number; y: number };
 const short = (s: string) => (s.length > 22 ? s.slice(0, 9) + '…' + s.slice(-7) : s);
 export const addressKey = (network: string, address: string) =>
-  ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network) ? address.toLowerCase() : address;
+  ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network) ? address.toLowerCase() : address;
 export const aliasKey = (network: string, address: string) => network + ':' + addressKey(network, address);
 function sum(values: string[]) {
   const decimals = Math.min(36, Math.max(0, ...values.map((v) => (v.split('.')[1] || '').length)));

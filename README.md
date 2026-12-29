@@ -6,7 +6,7 @@
 
 **A self-hosted blockchain explorer and wallet investigation workspace**
 
-Explore nine networks, trace transfers in an interactive graph, and save your research locally.
+Explore ten networks, trace transfers in an interactive graph, and save your research locally.
 
 [**Run with Docker**](#run-with-docker) · [First investigation](#your-first-investigation) · [Networks](#supported-networks) · [Development](#development)
 
@@ -33,7 +33,7 @@ docker compose up -d --build
 | Update to the latest version | `git pull` then `docker compose up -d --build` |
 | View logs | `docker compose logs -f` |
 
-The app is reachable only from this computer. To open it from other devices on your network, change the port line in `docker-compose.yml` to `'8080:8080'`. Optional provider keys can be placed in a `.env` file next to `docker-compose.yml`: `ALCHEMY_API_KEY`, `BLOCKSCOUT_API_KEY` and `TRONGRID_API_KEY` for history (see [Indexer API access](#indexer-api-access)), and for AML `CHAINALYSIS_API_KEY` ([free sanctions API key](https://public.chainalysis.com/), the only online scanner for Bitcoin, Solana and GRAM(TON)) and `TRONSCAN_API_KEY`. Restart with `docker compose up -d` after changing it. The interface defaults to English and also supports Russian and Simplified Chinese.
+The app is reachable only from this computer. To open it from other devices on your network, change the port line in `docker-compose.yml` to `'8080:8080'`. Optional provider keys can be placed in a `.env` file next to `docker-compose.yml`: `ALCHEMY_API_KEY` (needed for full BNB Chain history), `BLOCKSCOUT_API_KEY` and `TRONGRID_API_KEY` for history (see [Indexer API access](#indexer-api-access)), and for AML `CHAINALYSIS_API_KEY` ([free sanctions API key](https://public.chainalysis.com/), the only online scanner for Bitcoin, Solana and GRAM(TON)) and `TRONSCAN_API_KEY`. Restart with `docker compose up -d` after changing it. The interface defaults to English and also supports Russian and Simplified Chinese.
 
 ## Features
 
@@ -64,6 +64,7 @@ Base and Polygon wallet history uses Alchemy when `ALCHEMY_API_KEY` is set. Thei
 | Base | ETH | Alchemy, Blockscout or bounded RPC archive | Native, internal and ERC-20 transfers with an indexer | — | Up to 100 incoming and 100 outgoing via Alchemy |
 | Arbitrum | ETH | Blockscout or bounded RPC archive | Indexed transfers; restricted ERC-20 log fallback | — | Up to 100 rows per indexed stream |
 | Polygon | POL | Alchemy, Blockscout or bounded RPC archive | Native, internal and ERC-20 transfers with an indexer | — | Up to 100 incoming and 100 outgoing via Alchemy |
+| BNB Chain | BNB | Alchemy or bounded RPC archive | Native and BEP-20 transfers with an Alchemy key; without it, 10 major tokens from about the last hour | — | Up to 100 incoming and 100 outgoing via Alchemy |
 | Optimism | ETH | Blockscout or bounded RPC archive | Indexed transfers; restricted ERC-20 log fallback | — | Up to 100 rows per indexed stream |
 
 Date search returns up to 100 rows per selected range. Provider availability and retention can reduce coverage. The transaction table displays up to 100 rows, even when the graph loads additional token or internal transfers.

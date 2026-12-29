@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readBoundedJSON, rpcResponseLimit } from '../bounded-json.ts';
 import { createSolanaThrottle } from '../solana-throttle.ts';
+import { BNB_RPC } from '../bnb.ts';
 import { hostHeaders, reserveHost, suspendHost, suspensionMs } from '../host-schedule.ts';
 import { tonRaw } from './ton.ts';
 // Internet-only adapters. No synthetic market, balance, or activity data.
@@ -10,6 +11,8 @@ export const EVM: Record<string, { api: string; rpc: string; symbol: string }> =
   arbitrum: { api: 'https://arbitrum.blockscout.com', rpc: 'https://arb1.arbitrum.io/rpc', symbol: 'ETH' },
   polygon: { api: 'https://polygon.blockscout.com', rpc: 'https://polygon-bor-rpc.publicnode.com', symbol: 'POL' },
   optimism: { api: 'https://optimism.blockscout.com', rpc: 'https://mainnet.optimism.io', symbol: 'ETH' },
+  // No public Blockscout for BNB Chain: see bnb() in evm.ts.
+  bnb: { api: '', rpc: BNB_RPC, symbol: 'BNB' },
 };
 export const COINS: Record<string, string> = {
   bitcoin: 'bitcoin',
@@ -18,6 +21,7 @@ export const COINS: Record<string, string> = {
   arbitrum: 'ethereum',
   optimism: 'ethereum',
   polygon: 'polygon-ecosystem-token',
+  bnb: 'binancecoin',
   tron: 'tron',
   solana: 'solana',
   ton: 'the-open-network',

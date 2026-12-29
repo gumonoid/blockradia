@@ -156,7 +156,7 @@ function tonKey(address: string) {
 const key = (network: string, address: string) =>
   network +
   ':' +
-  (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(network)
+  (['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(network)
     ? address.toLowerCase()
     : network === 'ton'
       ? tonKey(address)

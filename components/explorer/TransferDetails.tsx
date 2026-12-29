@@ -29,7 +29,7 @@ export default function TransferDetails({
   useEffect(() => setLimit(20), [wallet]);
   const list = [...items].sort((a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0));
   const key = (address: string) =>
-    ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'].includes(network) ? address.toLowerCase() : address;
+    ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'].includes(network) ? address.toLowerCase() : address;
   function amount(value: string) {
     try {
       const [whole, fraction = ''] = value.split('.');

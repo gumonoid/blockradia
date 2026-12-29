@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add BNB Chain: overview, wallets, transactions, graph, fees, price candles, large transfers, AML, exchange labels, portfolio and the Telegram bot. Full wallet history needs `ALCHEMY_API_KEY`; without it the app shows recent transfers of 10 major tokens and says so.
 - Checked on real wallets, see `docs/LIVE_CHECKS.md`. TRON and TON history no longer breaks on provider limits; an optional `TRONGRID_API_KEY` speeds TRON up.
 - A clean TRON wallet is no longer "risk unknown" only because the optional TRONSCAN key is missing.
 - The graph of a busy wallet is fitted into view while it loads.

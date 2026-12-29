@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { networkFees } from '../lib/network-fees.ts';
 import { localExplorer } from '../app/api/explorer/route.ts';
-for (const network of ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'])
+for (const network of ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'])
   test(network + ' reports mean observed gas price in Gwei', async () => {
     const d = await networkFees(network, async () => ({
       result: { number: '0x10', transactions: [{ gasPrice: '0x3b9aca00' }, { gasPrice: '0xb2d05e00' }, {}] },

@@ -1,5 +1,9 @@
 type Read = (url: string, body?: unknown, options?: { timeoutMs?: number; retries?: number }) => Promise<any>;
-export const alchemyNetworks: Record<string, string> = { base: 'base-mainnet', polygon: 'polygon-mainnet' };
+export const alchemyNetworks: Record<string, string> = {
+  base: 'base-mainnet',
+  polygon: 'polygon-mainnet',
+  bnb: 'bnb-mainnet',
+};
 export async function alchemyAddress(
   network: string,
   address: string,
@@ -22,7 +26,7 @@ export async function alchemyAddress(
     if (data.result == null) throw Error('Alchemy не вернул данные');
     return data.result;
   };
-  const supportsInternal = network !== 'arbitrum' && network !== 'optimism';
+  const supportsInternal = !['arbitrum', 'optimism', 'bnb'].includes(network);
   const options = {
     fromBlock: range ? '0x' + range.from.toString(16) : '0x0',
     toBlock: range ? '0x' + range.to.toString(16) : 'latest',
@@ -90,7 +94,7 @@ export async function alchemyAddress(
         from: item.from,
         to: item.to,
         amount,
-        symbol: item.asset || (network === 'polygon' ? 'POL' : 'ETH'),
+        symbol: item.asset || (network === 'polygon' ? 'POL' : network === 'bnb' ? 'BNB' : 'ETH'),
         asset: raw.address || 'native',
         kind: item.category === 'erc20' ? 'token' : item.category === 'internal' ? 'internal' : 'native',
         timestamp,

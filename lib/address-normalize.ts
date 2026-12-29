@@ -1,7 +1,7 @@
 // Canonical forms for exact-match screening. Matching never becomes fuzzy:
 // only encodings that denote the same key/script are folded together.
 
-export const evmNetworks = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'];
+export const evmNetworks = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'];
 export type AddressFamily = 'evm' | 'tron' | 'bitcoin' | 'solana' | 'ton' | 'unknown';
 
 const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

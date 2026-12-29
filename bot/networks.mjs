@@ -9,9 +9,10 @@ export const networks = {
   base: { name: 'Base', symbol: 'ETH', decimals: 18, scan: 'https://base.blockscout.com' },
   arbitrum: { name: 'Arbitrum', symbol: 'ETH', decimals: 18, scan: 'https://arbitrum.blockscout.com' },
   polygon: { name: 'Polygon', symbol: 'POL', decimals: 18, scan: 'https://polygon.blockscout.com' },
+  bnb: { name: 'BNB Chain', symbol: 'BNB', decimals: 18, scan: 'https://bscscan.com' },
   optimism: { name: 'Optimism', symbol: 'ETH', decimals: 18, scan: 'https://optimism.blockscout.com' },
 };
-export const evm = ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'];
+export const evm = ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'];
 const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function base58(value) {

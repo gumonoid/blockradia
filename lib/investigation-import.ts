@@ -1,4 +1,15 @@
-const networks = new Set(['bitcoin', 'ethereum', 'tron', 'solana', 'base', 'arbitrum', 'polygon', 'optimism', 'ton']);
+const networks = new Set([
+  'bitcoin',
+  'ethereum',
+  'tron',
+  'solana',
+  'base',
+  'arbitrum',
+  'polygon',
+  'optimism',
+  'bnb',
+  'ton',
+]);
 const address = (v: unknown): v is string =>
   typeof v === 'string' && /^[-a-zA-Z0-9:_]{1,128}$/.test(v) && !Object.hasOwn(Object.prototype, v);
 const shortText = (v: unknown, limit: number): v is string => typeof v === 'string' && v.length <= limit;
@@ -59,7 +70,9 @@ export function importInvestigation(json: string, id: string) {
   });
   const aliases = new Set(
     [project.root, ...Object.values(nodes).map((node) => node.address)].map((value) =>
-      ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism'].includes(project.network) ? value.toLowerCase() : value,
+      ['ethereum', 'base', 'arbitrum', 'polygon', 'optimism', 'bnb'].includes(project.network)
+        ? value.toLowerCase()
+        : value,
     ),
   );
   const names = Object.fromEntries(

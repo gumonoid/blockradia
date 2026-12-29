@@ -13,6 +13,7 @@ import { chains, explorers, securityFlags } from './aml-scanner-types.ts';
  */
 function requiredChecks(network: string, feed?: ScannerFeed): Record<string, number> {
   if (Object.hasOwn(explorers, network)) return { goplus: securityFlags.length + 1, blockscout: 1 };
+  if (network === 'bnb') return { goplus: securityFlags.length + 1 };
   if (network === 'tron')
     return feed?.sources.some((s) => s.id === 'tronscan' && s.status === 'not_configured')
       ? { goplus: securityFlags.length + 1 }
@@ -78,7 +79,7 @@ export function validScannerFeed(value: any, network: string, address: string): 
   );
 }
 
-const evm = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon'];
+const evm = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'];
 export type { DeepCheck } from './aml-risk.ts';
 
 export function buildAMLReview(

@@ -37,6 +37,7 @@ export const chains: Record<string, string> = {
   arbitrum: '42161',
   optimism: '10',
   polygon: '137',
+  bnb: '56',
   tron: 'tron',
 };
 export const explorers: Record<string, string> = {
