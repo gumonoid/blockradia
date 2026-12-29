@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const networks = {
   bitcoin: { name: 'Bitcoin', symbol: 'BTC', decimals: 8, scan: 'https://mempool.space' },
+  litecoin: { name: 'Litecoin', symbol: 'LTC', decimals: 8, scan: 'https://litecoinspace.org' },
   ethereum: { name: 'Ethereum', symbol: 'ETH', decimals: 18, scan: 'https://eth.blockscout.com' },
   tron: { name: 'TRON', symbol: 'TRX', decimals: 6, scan: 'https://tronscan.org/#' },
   solana: { name: 'Solana', symbol: 'SOL', decimals: 9, scan: 'https://solscan.io' },
@@ -50,14 +51,16 @@ function tonAddress(value) {
   return b.readUInt16BE(34) === crc;
 }
 
-function bitcoinSegwit(value) {
+/** Checksum and program length of a segwit address with this prefix (bc or ltc). */
+function segwit(value, hrp) {
   if (value !== value.toLowerCase() && value !== value.toUpperCase()) return false;
   const s = value.toLowerCase();
-  if (!s.startsWith('bc1') || s.length > 90) return false;
+  if (!s.startsWith(hrp + '1') || s.length > 90) return false;
   const chars = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-  const data = [...s.slice(3)].map((c) => chars.indexOf(c));
+  const data = [...s.slice(hrp.length + 1)].map((c) => chars.indexOf(c));
   if (data.length < 7 || data.some((n) => n < 0) || data[0] > 16) return false;
-  const values = [3, 3, 0, 2, 3, ...data];
+  const codes = [...hrp].map((c) => c.charCodeAt(0));
+  const values = [...codes.map((c) => c >> 5), 0, ...codes.map((c) => c & 31), ...data];
   let chk = 1;
   const generators = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
   for (const n of values) {
@@ -82,7 +85,8 @@ export function candidates(value) {
   if (/^0x[0-9a-f]{40}$/i.test(value)) return evm;
   if (tonAddress(value)) return ['ton'];
   if (checkedBase58(value, [65])) return ['tron'];
-  if (checkedBase58(value, [0, 5]) || bitcoinSegwit(value)) return ['bitcoin'];
+  if (checkedBase58(value, [0, 5]) || segwit(value, 'bc')) return ['bitcoin'];
+  if (checkedBase58(value, [48, 50]) || segwit(value, 'ltc')) return ['litecoin'];
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value) && base58(value)?.length === 32) return ['solana'];
   return [];
 }

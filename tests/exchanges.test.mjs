@@ -39,6 +39,7 @@ test('exchange labels cover all supported networks without guessing unknown addr
     'base',
     'bnb',
     'ethereum',
+    'litecoin',
     'optimism',
     'polygon',
     'solana',

@@ -139,7 +139,7 @@ export function getBridgeLabel(network: string, address: string): BridgeLabel | 
 // ---------------------------------------------------------------------------
 // Ownership hints
 // These are heuristics, never proof of common ownership:
-// - common-input: addresses spending together in one Bitcoin transaction usually share a wallet,
+// - common-input: addresses spending together in one Bitcoin or Litecoin transaction usually share a wallet,
 //   unless the transaction is a CoinJoin;
 // - common-funder: account wallets whose first loaded incoming native transfer came from the same
 //   non-exchange, non-bridge address were often created by one operator. Only wallets whose own
@@ -189,7 +189,7 @@ export function ownershipHints(
   for (const members of groups.values())
     if (members.length > 1 && members.some(present)) hints.push({ kind: 'common-input', members: members.sort() });
   // First funder for account-based networks.
-  if (network !== 'bitcoin') {
+  if (!['bitcoin', 'litecoin'].includes(network)) {
     const first = new Map<string, { from: string; time: number }>();
     for (const t of transfers) {
       if (t.asset !== 'native' || !t.timestamp) continue;

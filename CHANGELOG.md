@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add Litecoin everywhere Bitcoin is supported: overview, pending transactions, wallets, graph, date history, fees, price candles, large transfers, AML, exchange labels and the Telegram bot. The balance of the private MWEB pool is not counted as a transfer.
 - Add BNB Chain: overview, wallets, transactions, graph, fees, price candles, large transfers, AML, exchange labels, portfolio and the Telegram bot. Full wallet history needs `ALCHEMY_API_KEY`; without it the app shows recent transfers of 10 major tokens and says so.
 - Checked on real wallets, see `docs/LIVE_CHECKS.md`. TRON and TON history no longer breaks on provider limits; an optional `TRONGRID_API_KEY` speeds TRON up.
 - A clean TRON wallet is no longer "risk unknown" only because the optional TRONSCAN key is missing.

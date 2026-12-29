@@ -1,5 +1,6 @@
 export const networkUnits: Record<string, { symbol: string; decimals: number }> = {
   bitcoin: { symbol: 'BTC', decimals: 8 },
+  litecoin: { symbol: 'LTC', decimals: 8 },
   ethereum: { symbol: 'ETH', decimals: 18 },
   tron: { symbol: 'TRX', decimals: 6 },
   solana: { symbol: 'SOL', decimals: 9 },

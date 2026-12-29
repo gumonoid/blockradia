@@ -2,7 +2,7 @@
 // only encodings that denote the same key/script are folded together.
 
 export const evmNetworks = ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb'];
-export type AddressFamily = 'evm' | 'tron' | 'bitcoin' | 'solana' | 'ton' | 'unknown';
+export type AddressFamily = 'evm' | 'tron' | 'bitcoin' | 'litecoin' | 'solana' | 'ton' | 'unknown';
 
 const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -49,6 +49,8 @@ export function addressFamily(address: string): AddressFamily {
   if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value)) return 'tron';
   if (/^(bc1|BC1)[02-9ac-hj-np-zAC-HJ-NP-Z]{8,87}$/.test(value) || /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value))
     return 'bitcoin';
+  if (/^(ltc1|LTC1)[02-9ac-hj-np-zAC-HJ-NP-Z]{8,87}$/.test(value) || /^[LM][1-9A-HJ-NP-Za-km-z]{25,33}$/.test(value))
+    return 'litecoin';
   if (tonRaw(value)) return 'ton';
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) return 'solana';
   return 'unknown';
@@ -56,7 +58,9 @@ export function addressFamily(address: string): AddressFamily {
 
 export function networkFamily(network: string): AddressFamily {
   if (evmNetworks.includes(network)) return 'evm';
-  return (['tron', 'bitcoin', 'solana', 'ton'] as string[]).includes(network) ? (network as AddressFamily) : 'unknown';
+  return (['tron', 'bitcoin', 'litecoin', 'solana', 'ton'] as string[]).includes(network)
+    ? (network as AddressFamily)
+    : 'unknown';
 }
 
 /** Network-independent canonical key: EVM and bech32 are case-insensitive, TON folds friendly/raw forms. */

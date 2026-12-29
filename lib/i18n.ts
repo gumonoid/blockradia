@@ -47,6 +47,7 @@ const messages: Record<string, { en: string; zh: string }> = {
   'Комиссия, средняя': { en: 'Average transaction fee', zh: '平均交易费用' },
   'Цена газа (оценка)': { en: 'Estimated gas price', zh: '预估Gas价格' },
   'Комиссия, ~30 минут': { en: 'Fee, ~30 minutes', zh: '费用，约30分钟' },
+  'Комиссия, ~8 минут': { en: 'Fee, ~8 minutes', zh: '费用，约8分钟' },
   'Цена Energy': { en: 'Energy price', zh: '能量价格' },
   'Цена Bandwidth': { en: 'Bandwidth price', zh: '带宽价格' },
   'Среднее по последнему блоку. Дополнительная L1-комиссия не включена.': {

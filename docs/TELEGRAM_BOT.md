@@ -4,7 +4,7 @@ This branch runs BlockRadia as a Telegram chat bot. Wallet cards, transaction li
 
 ## Features
 
-- Ten networks, automatic wallet format detection and checksum validation for Bitcoin, TRON and friendly TON addresses. A valid 32-byte Base58 public key identifies a Solana candidate.
+- Eleven networks, automatic wallet format detection and checksum validation for Bitcoin, Litecoin, TRON and friendly TON addresses. A valid 32-byte Base58 public key identifies a Solana candidate.
 - EVM addresses offer five network choices after checking their balances. An address format cannot establish its active chain or exclude activity on another chain.
 - Native balance with approximate USD valuation, exchange attribution, source names, timestamps and coverage warnings.
 - History pagination in groups of ten, up to 100 loaded transactions, confirmed/pending views, existing large-transfer thresholds, incoming/outgoing and text filters.

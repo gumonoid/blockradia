@@ -1,5 +1,6 @@
 const networks = new Set([
   'bitcoin',
+  'litecoin',
   'ethereum',
   'tron',
   'solana',

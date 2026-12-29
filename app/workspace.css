@@ -1001,6 +1001,12 @@
   color: #c9cfe1;
   font-size: 12px;
 }
+/* The inspector is dark in every theme: the badge cannot take the page's light surface. */
+.graph-inspector .exchange-badge {
+  align-self: flex-start;
+  background: rgb(181 154 255 / 0.15);
+  color: #eef0f8;
+}
 .graph-inspector .graph-eyebrow {
   color: #b59aff;
 }
