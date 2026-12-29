@@ -1,5 +1,10 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { brotliCompress, gzip, constants } from 'node:zlib';
+import { promisify } from 'node:util';
+
+const brotli = promisify(brotliCompress),
+  gzipAsync = promisify(gzip);
 
 const types = {
   js: 'text/javascript; charset=utf-8',
@@ -49,17 +54,44 @@ export async function createWebApp(directory, { telegram = true } = {}) {
       cache: 'public, max-age=31536000, immutable',
     });
   }
-  return (path, response) => {
+  // Files are compressed once, in the background on the zlib thread pool, so the server never blocks;
+  // until a version is ready the file is served as is. A version is kept only if it saves a tenth.
+  const compressed = new Map();
+  const ready = Promise.all(
+    [...files].flatMap(([path, file]) =>
+      [
+        ['br', () => brotli(file.body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })],
+        ['gzip', () => gzipAsync(file.body, { level: 9 })],
+      ].map(async ([encoding, compress]) => {
+        try {
+          const body = await compress();
+          if (body.length < Buffer.byteLength(file.body) * 0.9) compressed.set(encoding + path, body);
+        } catch {}
+      }),
+    ),
+  );
+  const serve = (path, response, acceptEncoding = '') => {
     const file = files.get(path);
     if (!file) return false;
+    const offered = acceptEncoding.split(',').map((part) => {
+      const [name, ...params] = part.trim().toLowerCase().split(';');
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+      return { name, ok: !q || Number(q.slice(2)) > 0 };
+    });
+    const accepts = (name) => offered.some((o) => o.name === name && o.ok);
+    const encoding = accepts('br') ? 'br' : accepts('gzip') ? 'gzip' : null;
+    const body = encoding ? compressed.get(encoding + path) : undefined;
     response.writeHead(200, {
       'Content-Type': file.type,
       'Cache-Control': file.cache,
       'Content-Security-Policy': policy,
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
+      Vary: 'Accept-Encoding',
+      ...(body ? { 'Content-Encoding': encoding } : {}),
     });
-    response.end(file.body);
+    response.end(body || file.body);
     return true;
   };
+  return Object.assign(serve, { ready });
 }

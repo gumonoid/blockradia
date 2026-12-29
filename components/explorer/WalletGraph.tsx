@@ -16,7 +16,7 @@ import {
   visibleAt,
 } from '../../lib/graph-analysis';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { stepPhysics, type Velocity } from '../../lib/graph-physics';
+import { useGraphPhysics } from './useGraphPhysics';
 import { placeEdgeLabels } from '../../lib/graph-labels';
 import {
   ArrowUpRight,
@@ -112,7 +112,8 @@ export default function WalletGraph({
   const undoStack = useRef<any[]>([]),
     stateRef = useRef<any>(null),
     restoredSnapshot = useRef<any>(null),
-    initialFit = useRef(false);
+    // Keep the whole graph in view while history loads, until the user takes over the view.
+    autoFit = useRef(!bundle.graphSnapshot);
   const [undoCount, setUndoCount] = useState(0),
     [pinned, setPinned] = useState<string[]>(bundle.graphSnapshot?.pinned || []);
   const [graphFullscreen, setGraphFullscreen] = useState(false);
@@ -150,14 +151,8 @@ export default function WalletGraph({
   const canonical = addressKey(network, root),
     svg = useRef<SVGSVGElement>(null),
     alive = useRef(true),
-    drag = useRef<any>(null),
     panel = useRef<HTMLDivElement>(null),
-    expandController = useRef<AbortController | null>(null),
-    velocities = useRef<Record<string, Velocity>>({}),
-    frame = useRef(0),
-    lastFrame = useRef(0),
-    nodesRef = useRef<Record<string, Node>>({}),
-    pinnedRef = useRef<string[]>([]);
+    expandController = useRef<AbortController | null>(null);
   const [nodes, setNodes] = useState<Record<string, Node>>(bundle.graphSnapshot?.nodes || {}),
     [transfers, setTransfers] = useState<Transfer[]>(bundle.graphSnapshot?.transfers || []),
     [selected, setSelected] = useState(canonical),
@@ -200,6 +195,7 @@ export default function WalletGraph({
     if (!node) return;
     setSelected(id);
     setEdgeId('');
+    autoFit.current = false;
     setPan({ x: 500 - node.x * zoom, y: 280 - node.y * zoom });
   }
   function undoExpansion() {
@@ -209,6 +205,7 @@ export default function WalletGraph({
     setNodes(previous.nodes);
     setTransfers(previous.transfers);
     setExpanded(previous.expanded);
+    autoFit.current = false;
     setZoom(previous.zoom);
     setPan(previous.pan);
     setPinned(previous.pinned || []);
@@ -236,6 +233,7 @@ export default function WalletGraph({
       setNodes(saved.nodes || {});
       setTransfers(saved.transfers || []);
       setExpanded(saved.expanded || []);
+      autoFit.current = false;
       setZoom(saved.zoom || 1);
       setPan(saved.pan || { x: 0, y: 0 });
       setPinned(saved.pinned || []);
@@ -244,10 +242,7 @@ export default function WalletGraph({
     } else if (!saved) merge(root, bundle, Object.keys(nodes).length === 0);
   }, [bundle]);
   useEffect(() => {
-    if (Object.keys(nodes).length && !bundle.graphSnapshot && !initialFit.current) {
-      initialFit.current = true;
-      fit();
-    }
+    if (autoFit.current) fit(nodes, 0.5);
   }, [Object.keys(nodes).length]);
   useEffect(() => {
     setNickname(names[aliasKey(network, nodes[selected]?.address || root)] || '');
@@ -433,45 +428,24 @@ export default function WalletGraph({
   const currentTransfers: Transfer[] = [
     ...new Map(focusedEdges.flatMap((e) => e.items as Transfer[]).map((t: Transfer) => [t.id, t])).values(),
   ];
-  nodesRef.current = nodes;
-  pinnedRef.current = pinned;
-  function tick(time: number) {
-    const dt = lastFrame.current ? Math.min(3, (time - lastFrame.current) / 16.7) : 1;
-    lastFrame.current = time;
-    const fixed = new Set(pinnedRef.current);
-    const d = drag.current;
-    if (d?.id) {
-      fixed.add(d.id);
-      if (performance.now() - d.time > 60) d.vx = d.vy = 0; // pointer is held still
-      // Velocity of the dragged ball, so it shoves whatever it hits.
-      const v = (velocities.current[d.id] ||= { vx: 0, vy: 0 });
-      v.vx = d.vx;
-      v.vy = d.vy;
-    }
-    const { positions, moving } = stepPhysics(
-      nodesRef.current,
-      velocities.current,
-      fixed,
-      // Each body covers the ball and its address label below it, so labels do not collide either.
-      // Vertically: ball, label and an amount label between two wallets; across: two address labels.
-      (id) => (id === canonical ? 62 : 58),
-      dt,
-      1.1,
-    );
-    if (Object.keys(positions).length) {
-      const next = { ...nodesRef.current };
-      for (const id in positions) if (next[id]) next[id] = { ...next[id], ...positions[id] };
-      nodesRef.current = next;
-      setNodes(next);
-    }
-    if (moving || d?.id) frame.current = requestAnimationFrame(tick);
-    else frame.current = lastFrame.current = 0;
-  }
-  function kick() {
-    if (!frame.current && alive.current) frame.current = requestAnimationFrame(tick);
-  }
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  useEffect(kick, [Object.keys(nodes).length]);
+  const { begin, move, release } = useGraphPhysics({
+    nodes,
+    setNodes,
+    pinned,
+    rootId: canonical,
+    alive,
+    svg,
+    zoom,
+    pan,
+    setPan,
+    onSelect: (id) => {
+      setSelected(id);
+      setEdgeId('');
+    },
+    onRest: (settled) => {
+      if (autoFit.current) fit(settled, 0.5);
+    },
+  });
   /** Endpoints and control point of an edge's curve, shared by the path and its amount label. */
   function edgeCurve(e: { from: string; to: string }) {
     const a = nodes[e.from],
@@ -498,69 +472,23 @@ export default function WalletGraph({
       sublabel: n.id === canonical || !!getBridgeLabel(network, n.address),
     })),
   );
-  function fit() {
-    const list = Object.values(nodes);
+  /** Shows the whole graph; the automatic fit stops at a readable size, centred on the root wallet. */
+  function fit(target = nodes, minZoom = 0) {
+    const list = Object.values(target);
     if (!list.length) return;
     const minX = Math.min(...list.map((n) => n.x)) - 75,
       maxX = Math.max(...list.map((n) => n.x)) + 75,
       minY = Math.min(...list.map((n) => n.y)) - 70,
       maxY = Math.max(...list.map((n) => n.y)) + 70;
     const z = Math.min(1.4, 940 / (maxX - minX), 510 / (maxY - minY));
-    setZoom(z);
-    setPan({ x: 500 - ((minX + maxX) / 2) * z, y: 280 - ((minY + maxY) / 2) * z });
-  }
-  function coordinate(e: React.PointerEvent) {
-    const b = svg.current!.getBoundingClientRect();
-    return { x: ((e.clientX - b.left) / b.width) * 1000, y: ((e.clientY - b.top) / b.height) * 560 };
-  }
-  function begin(e: React.PointerEvent, id?: string) {
-    if (e.button !== 0) return;
-    if (id && pinned.includes(id)) {
-      setSelected(id);
-      setEdgeId('');
-      e.stopPropagation();
+    const center = target[canonical];
+    if (z < minZoom && center) {
+      setZoom(minZoom);
+      setPan({ x: 500 - center.x * minZoom, y: 280 - center.y * minZoom });
       return;
     }
-    const p = coordinate(e);
-    drag.current = { id, p, node: id ? nodes[id] : null, pan, last: p, time: performance.now(), vx: 0, vy: 0 };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (id) {
-      setSelected(id);
-      setEdgeId('');
-      velocities.current[id] = { vx: 0, vy: 0 };
-      kick();
-    }
-    e.stopPropagation();
-  }
-  function release() {
-    const d = drag.current;
-    drag.current = null;
-    if (!d?.id) return;
-    if (performance.now() - d.time > 60) d.vx = d.vy = 0;
-    // Throw: the ball keeps the speed it was dragged with.
-    velocities.current[d.id] = { vx: d.vx, vy: d.vy };
-    kick();
-  }
-  function move(e: React.PointerEvent) {
-    const d = drag.current;
-    if (!d) return;
-    const p = coordinate(e);
-    if (d.id) {
-      const now = performance.now(),
-        frames = Math.max(0.25, (now - d.time) / 16.7),
-        k = 0.5;
-      d.vx = d.vx * (1 - k) + ((p.x - d.last.x) / zoom / frames) * k;
-      d.vy = d.vy * (1 - k) + ((p.y - d.last.y) / zoom / frames) * k;
-      d.last = p;
-      d.time = now;
-      const next = {
-        ...nodesRef.current,
-        [d.id]: { ...nodesRef.current[d.id], x: d.node.x + (p.x - d.p.x) / zoom, y: d.node.y + (p.y - d.p.y) / zoom },
-      };
-      nodesRef.current = next;
-      setNodes(next);
-      kick();
-    } else setPan({ x: d.pan.x + p.x - d.p.x, y: d.pan.y + p.y - d.p.y });
+    setZoom(z);
+    setPan({ x: 500 - ((minX + maxX) / 2) * z, y: 280 - ((minY + maxY) / 2) * z });
   }
   async function download() {
     const data = {
@@ -681,7 +609,11 @@ export default function WalletGraph({
         })}
         restore={onProject}
       />
-      <div className="graph-layout">
+      <div
+        className="graph-layout"
+        onPointerDownCapture={() => (autoFit.current = false)}
+        onKeyDownCapture={() => (autoFit.current = false)}
+      >
         <div className="graph-canvas">
           <div className="graph-status">
             <span className="green-dot" />
@@ -887,7 +819,7 @@ export default function WalletGraph({
               <Plus size={16} />
             </button>
             <i />
-            <button onClick={fit}>
+            <button onClick={() => fit()}>
               <Expand size={14} />
               {translate('Вписать')}
             </button>

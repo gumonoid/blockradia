@@ -84,14 +84,16 @@ export default function AMLPanel({
   const [deep, setDeep] = useState<DeepCheck | null>(null),
     [deepRun, setDeepRun] = useState(0);
   const deepKey = useRef('');
-  const historyReady = !bundle.history_loading;
+  const historyReady = !bundle.history_loading,
+    hasTransfers = !!bundle.transfers?.length;
   useEffect(() => {
     setDeep(null);
     deepKey.current = '';
   }, [network, address]);
   useEffect(() => {
     if (!historyReady) return;
-    const key = network + ':' + address + ':' + deepRun;
+    // A failed history that loads on retry brings the first counterparties: check them then.
+    const key = network + ':' + address + ':' + deepRun + ':' + hasTransfers;
     if (deepKey.current === key) return;
     deepKey.current = key;
     const report = buildAMLReview(network, address, bundle, null).report;
@@ -127,7 +129,7 @@ export default function AMLPanel({
       controller.abort();
       deepKey.current = '';
     };
-  }, [network, address, historyReady, deepRun]);
+  }, [network, address, historyReady, hasTransfers, deepRun]);
 
   const review = useMemo(
     () => buildAMLReview(network, address, bundle, scan, deep),

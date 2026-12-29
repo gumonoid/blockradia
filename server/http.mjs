@@ -41,7 +41,7 @@ export function createGateway(
       return;
     }
     if (url.pathname !== '/api/explorer') {
-      if (webApp?.(url.pathname, res)) return;
+      if (webApp?.(url.pathname, res, String(req.headers['accept-encoding'] || ''))) return;
       send(404, { error: 'Not found' });
       return;
     }

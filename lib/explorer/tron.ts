@@ -75,8 +75,9 @@ export async function tronNode(path: string, body: unknown) {
   throw last;
 }
 export async function tronHistory(url: string) {
+  // TronGrid's free tier answers 429 to bursts; read() waits and retries those once.
   const fetchPage = async (target: string) => {
-    const d = await read(target, undefined, { timeoutMs: 5500, retries: 0 });
+    const d = await read(target, undefined, { timeoutMs: 5500, retries: 1 });
     if (!Array.isArray(d.data)) throw Error('TronGrid не вернул список транзакций');
     return d;
   };

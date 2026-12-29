@@ -148,7 +148,9 @@ export async function localExplorer(request: Request) {
               ? 65000
               : n === 'solana'
                 ? 35000
-                : 22000
+                : ['tron', 'ton'].includes(n)
+                  ? 45000 // about one request a second at their free providers
+                  : 22000
             : n === 'solana' && action === 'transaction'
               ? 35000
               : 14000,
