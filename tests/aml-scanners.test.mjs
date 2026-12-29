@@ -332,3 +332,70 @@ test('parseBlacklistCall rejects malformed answers instead of reporting clean', 
   assert.throws(() => parseBlacklistCall({ error: { message: 'x' } }, false));
   assert.throws(() => parseBlacklistCall({ result: { result: false } }, true));
 });
+
+test('a rate-limited stablecoin check is retried once before it counts as unavailable', async () => {
+  let calls = 0;
+  const collect = createScannerCollector(
+    async (url, headers, body) => {
+      if (!body) return url.includes('goplus') ? go() : { redTag: '', blueTag: '', greyTag: '', publicTag: '' };
+      if (++calls === 1) throw Error('HTTP 429');
+      return { result: { result: true }, constant_result: ['0'.repeat(63) + '1'] };
+    },
+    {},
+    { retryDelayMs: 1 },
+  );
+  const feed = await collect('tron', 'TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn');
+  const source = feed.sources.find((s) => s.id === 'stablecoin');
+  assert.equal(calls, 2);
+  assert.equal(source.status, 'ok');
+  assert.deepEqual(
+    source.findings.map((f) => f.code),
+    ['usdt_frozen'],
+  );
+});
+
+test('a TRON wallet without a TRONSCAN key is not left in "risk unknown" for that reason alone', () => {
+  const tronAddress = 'TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn',
+    peerAddress = 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7',
+    now = new Date().toISOString();
+  const feed = {
+    network: 'tron',
+    address: tronAddress,
+    checkedAt: now,
+    sources: [
+      {
+        id: 'goplus',
+        name: 'GoPlus Security',
+        url: 'https://api.gopluslabs.io/api/v1/address_security/' + tronAddress,
+        status: 'ok',
+        checkedAt: now,
+        checks: securityFlags.length + 1,
+        totalChecks: securityFlags.length + 1,
+        findings: [],
+      },
+      {
+        id: 'tronscan',
+        name: 'TRONSCAN',
+        url: 'https://tronscan.org/#/address/' + tronAddress,
+        status: 'not_configured',
+        checkedAt: null,
+        checks: 0,
+        totalChecks: 0,
+        findings: [],
+      },
+    ],
+  };
+  const review = buildAMLReview(
+    'tron',
+    tronAddress,
+    {
+      transfers: [
+        { id: '1', hash: 'h', from: peerAddress, to: tronAddress, amount: '1', asset: 'native', symbol: 'TRX' },
+      ],
+    },
+    feed,
+  );
+  assert(!review.risk.gaps.some((g) => g.code === 'scanners_incomplete'));
+  const gap = review.risk.gaps.find((g) => g.code === 'tronscan_not_configured');
+  assert(gap && !gap.essential);
+});

@@ -153,6 +153,13 @@ export async function cached(
 export const solanaThrottle = createSolanaThrottle();
 export const solanaTransactionCache = new Map<string, any>();
 export const hostSchedule = new Map<string, number>();
+/**
+ * How long a request may wait for its turn at a rate-limited provider before it is refused.
+ * Opening a wallet and its deep check queue dozens of requests at providers that allow about
+ * one per second (TON Center); waiting is cancelled with the request, so a longer queue only
+ * delays, it never exceeds the provider's own limit.
+ */
+export const MAX_QUEUE_WAIT_MS = 20000;
 export const blockscoutChains: Record<string, string> = {
   'eth.blockscout.com': '1',
   'base.blockscout.com': '8453',
@@ -210,7 +217,7 @@ export async function read(
     if (operation.aborted) throw aborted(operation);
     const now = Date.now(),
       when = Math.max(now, hostSchedule.get(host) || 0);
-    if (when - now > 3500) throw Error(host + ': очередь запросов занята. Повторите позже.');
+    if (when - now > MAX_QUEUE_WAIT_MS) throw Error(host + ': очередь запросов занята. Повторите позже.');
     hostSchedule.set(host, when + interval);
     if (when > now) await pause(when - now, operation);
     const controller = new AbortController(),

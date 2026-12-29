@@ -7,9 +7,16 @@ import type { ScannerFeed, ScannerSource, ScannerFinding } from './aml-scanner-t
 
 import { chains, explorers, securityFlags } from './aml-scanner-types.ts';
 
-function requiredChecks(network: string): Record<string, number> {
+/**
+ * Scanner checks that must succeed for full coverage. TRONSCAN needs a server key: without one it is
+ * reported as not configured (a non-essential gap, like Chainalysis), not as a failed check.
+ */
+function requiredChecks(network: string, feed?: ScannerFeed): Record<string, number> {
   if (Object.hasOwn(explorers, network)) return { goplus: securityFlags.length + 1, blockscout: 1 };
-  if (network === 'tron') return { goplus: securityFlags.length + 1, tronscan: 1 };
+  if (network === 'tron')
+    return feed?.sources.some((s) => s.id === 'tronscan' && s.status === 'not_configured')
+      ? { goplus: securityFlags.length + 1 }
+      : { goplus: securityFlags.length + 1, tronscan: 1 };
   return {};
 }
 
@@ -116,7 +123,7 @@ export function buildAMLReview(
       const age = Date.now() - Date.parse(s.retrievedAt);
       return !Number.isFinite(age) || age < 0 || age > 86400000;
     });
-  const required = Object.entries(requiredChecks(network));
+  const required = Object.entries(requiredChecks(network, scanners));
   const completeCoverage =
     required.length > 0 &&
     !!scanners &&
@@ -129,7 +136,10 @@ export function buildAMLReview(
         ),
     ) &&
     scanners.sources.every(
-      (source) => required.some(([id]) => id === source.id) || ['chainalysis', 'stablecoin'].includes(source.id),
+      (source) =>
+        required.some(([id]) => id === source.id) ||
+        ['chainalysis', 'stablecoin'].includes(source.id) ||
+        (source.id === 'tronscan' && source.status === 'not_configured'),
     );
   const scannersIncomplete = required.length > 0 && (!scannerFresh || !completeCoverage);
   const peerScreenings = report.counterparties.map((p) => ({ address: p.address, sanctions: p.sanctions }));
@@ -167,6 +177,8 @@ export function buildAMLReview(
       false,
       'No live address scanner is integrated for this network; screening relies on sanctions lists and transfer analysis.',
     );
+  if (scanners?.sources.some((s) => s.id === 'tronscan' && s.status === 'not_configured'))
+    gap('tronscan_not_configured', false, 'TRONSCAN account tags are not configured on the server (TRONSCAN_API_KEY).');
   if (scanners?.sources.some((s) => s.id === 'chainalysis' && s.status === 'not_configured'))
     gap('chainalysis_not_configured', false, 'Chainalysis Sanctions API is not configured on the server.');
   if (scanners?.sources.some((s) => s.id === 'stablecoin' && s.status !== 'ok'))

@@ -127,7 +127,8 @@ test('partial TRC20 history can be retried immediately and uses a smaller fallba
   const second = await (await call(q, 'address')).json();
   assert.equal(second.partial_history, false);
   assert.equal(second.transfers.length, 1);
-  assert.deepEqual(limits, ['100', '20', '100']);
+  // A failing page is retried once, then the smaller fallback page (also retried once) is tried.
+  assert.deepEqual(limits, ['100', '100', '20', '20', '100']);
 });
 
 test.after(() => {

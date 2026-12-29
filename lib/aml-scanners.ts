@@ -158,6 +158,7 @@ export function parseBlacklistCall(data: any, tron: boolean) {
 export function createScannerCollector(
   read: typeof readJSON = readJSON,
   env: Record<string, string | undefined> = process.env,
+  { retries = 1, retryDelayMs = 900 }: { retries?: number; retryDelayMs?: number } = {},
 ) {
   const cache = new Map<string, { expires: number; value: Promise<ScannerFeed> }>();
   let active = 0;
@@ -262,32 +263,42 @@ export function createScannerCollector(
               const account = tron ? tronAccountHex(address) : address.slice(2).toLowerCase();
               const results = await Promise.allSettled(
                 config.tokens.map(async (token) => {
-                  const data = tron
-                    ? await read(
-                        config.rpc + '/wallet/triggerconstantcontract',
-                        {},
-                        {
-                          owner_address: address,
-                          contract_address: token.contract,
-                          function_selector: token.selector,
-                          parameter: account.padStart(64, '0'),
-                          visible: true,
-                        },
-                      )
-                    : await read(
-                        config.rpc,
-                        {},
-                        {
-                          jsonrpc: '2.0',
-                          id: 1,
-                          method: 'eth_call',
-                          params: [
-                            { to: token.contract, data: '0x' + token.selector + account.padStart(64, '0') },
-                            'latest',
-                          ],
-                        },
-                      );
-                  return { token, frozen: parseBlacklistCall(data, tron) };
+                  // Free public nodes rate-limit bursts (TronGrid answers 429 right after a history load):
+                  // try once more after a pause before calling the check unavailable.
+                  const call = () =>
+                    tron
+                      ? read(
+                          config.rpc + '/wallet/triggerconstantcontract',
+                          {},
+                          {
+                            owner_address: address,
+                            contract_address: token.contract,
+                            function_selector: token.selector,
+                            parameter: account.padStart(64, '0'),
+                            visible: true,
+                          },
+                        )
+                      : read(
+                          config.rpc,
+                          {},
+                          {
+                            jsonrpc: '2.0',
+                            id: 1,
+                            method: 'eth_call',
+                            params: [
+                              { to: token.contract, data: '0x' + token.selector + account.padStart(64, '0') },
+                              'latest',
+                            ],
+                          },
+                        );
+                  for (let attempt = 0; ; attempt++) {
+                    try {
+                      return { token, frozen: parseBlacklistCall(await call(), tron) };
+                    } catch (error) {
+                      if (attempt >= retries) throw error;
+                      await new Promise((done) => setTimeout(done, retryDelayMs));
+                    }
+                  }
                 }),
               );
               const done = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
